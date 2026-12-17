@@ -2,7 +2,7 @@ import { Home } from "./pages/Home";
 import { About } from "./pages/About";
 import { Membership } from "./pages/Membership";
 import { Knowledge } from "./pages/Knowledge";
-import { Activities } from "./pages/Activities";
+import { Activities, ActivitiesPage } from "./pages/Activities";
 import { Contact } from "./pages/Contact";
 import { ExternalTherapies } from "./pages/ExternalTherapies";
 import { MembershipApplication } from "./pages/MembershipApplication";
@@ -54,6 +54,7 @@ function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/activities" element={<ActivitiesPage />} />
           <Route path="/knowledge/external-therapies" element={<ExternalTherapies />} />
           <Route path="/membership/apply" element={<MembershipApplication />} />
         </Route>

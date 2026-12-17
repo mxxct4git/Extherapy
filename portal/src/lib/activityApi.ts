@@ -35,7 +35,8 @@ export async function listPublishedActivities() {
     .from("activities")
     .select(activityColumns)
     .eq("is_published", true)
-    .order("start_date", { ascending: false, nullsFirst: false });
+    .order("updated_at", { ascending: false })
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
   return (data || []) as Activity[];

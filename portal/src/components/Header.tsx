@@ -9,6 +9,13 @@ import { useAuth } from "@/auth/AuthProvider";
 
 const sectionIds = ["home", "about", "membership", "knowledge", "activities", "contact"];
 
+function sectionForPath(pathname: string) {
+  if (pathname.startsWith("/activities")) return "activities";
+  if (pathname.startsWith("/knowledge")) return "knowledge";
+  if (pathname.startsWith("/membership")) return "membership";
+  return "";
+}
+
 export function Header() {
   const { t, i18n } = useTranslation();
   const { profile, isAdmin, loading: authLoading, signOut } = useAuth();
@@ -29,7 +36,10 @@ export function Header() {
   ];
 
   useEffect(() => {
-    if (location.pathname !== "/") return;
+    if (location.pathname !== "/") {
+      setActiveSection(sectionForPath(location.pathname));
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
