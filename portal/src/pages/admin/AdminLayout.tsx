@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
   ChevronRight,
+  CalendarDays,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -34,6 +35,7 @@ function Sidebar({ collapsed, mobile, onClose, onToggle }: SidebarProps) {
 
   const links = [
     { to: "/admin", label: t("admin.nav.dashboard"), icon: LayoutDashboard, end: true },
+    { to: "/admin/activities", label: t("admin.nav.activities"), icon: CalendarDays, end: false },
   ];
 
   return (
@@ -161,7 +163,11 @@ export function AdminLayout() {
     });
   };
 
-  const pageTitle = location.pathname === "/admin/settings" ? t("admin.settings.title") : t("admin.dashboard.title");
+  const pageTitle = location.pathname.startsWith("/admin/activities")
+    ? t("admin.activities.title")
+    : location.pathname === "/admin/settings"
+      ? t("admin.settings.title")
+      : t("admin.dashboard.title");
 
   return (
     <div className="flex min-h-screen bg-[#f4f7f5] text-foreground">

@@ -44,9 +44,157 @@
     "collapseMenu": "Collapse sidebar",
     "nav": {
       "dashboard": "Dashboard",
+      "activities": "Activities & Courses",
       "settings": "Settings",
       "website": "Back to website",
       "logout": "Log out"
+    },
+    "activities": {
+      "title": "Activities & Courses",
+      "description": "Create and maintain Association events, community courses, and past activities. Offline records are retained but hidden from the public.",
+      "create": "New activity",
+      "search": "Search title, location, or tags",
+      "edit": "Edit",
+      "publish": "Publish",
+      "takeOffline": "Take offline",
+      "current": "Current activity",
+      "past": "Past activity",
+      "unscheduled": "Schedule to be confirmed",
+      "empty": "No activities yet",
+      "emptyHint": "Select “New activity” to create the first event or course.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "save": "Save activity",
+      "saving": "Saving…",
+      "next": "Next",
+      "back": "Back",
+      "yes": "Yes",
+      "no": "No",
+      "status": {
+        "all": "All statuses",
+        "published": "Published",
+        "offline": "Offline"
+      },
+      "phase": {
+        "all": "All stages"
+      },
+      "filters": {
+        "allCategories": "All categories"
+      },
+      "pagination": {
+        "summary": "{{count}} activities",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {{page}} / {{pages}}"
+      },
+      "table": {
+        "title": "Activity",
+        "category": "Category",
+        "tags": "Tags",
+        "schedule": "Schedule",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "details": {
+        "action": "Details",
+        "description": "Description",
+        "schedule": "Schedule",
+        "location": "Location",
+        "poster": "Poster",
+        "noPoster": "No poster uploaded"
+      },
+      "categories": {
+        "event": "Association event",
+        "course": "Course",
+        "workshop": "Workshop",
+        "reading": "Reading circle",
+        "community": "Community event"
+      },
+      "scheduleTypes": {
+        "single": "Single event",
+        "multiple": "Multiple sessions",
+        "recurring": "Recurring"
+      },
+      "scheduleHints": {
+        "single": "Enter the event date and time. If the end date is blank, the start date will be used automatically.",
+        "multiple": "The start and end dates represent the first and last sessions. List exact dates in the bilingual schedule text.",
+        "recurring": "Enter the date range and shared time. Describe the recurrence pattern in the bilingual schedule text."
+      },
+      "notifications": {
+        "created": "Activity created successfully",
+        "updated": "Activity updated successfully",
+        "published": "Activity published",
+        "offline": "Activity taken offline"
+      },
+      "formats": {
+        "offline": "In person",
+        "online": "Online",
+        "hybrid": "Online and in person"
+      },
+      "form": {
+        "createTitle": "New activity or course",
+        "editTitle": "Edit activity or course",
+        "description": "Add the information displayed to the public. English content is optional.",
+        "basic": "Basic information",
+        "schedule": "Date and time",
+        "location": "Location and links",
+        "links": "Links",
+        "poster": "Activity posters",
+        "publish": "Display settings"
+      },
+      "steps": {
+        "label": "Activity editor steps",
+        "basic": "Basic information",
+        "schedule": "Date and time",
+        "publish": "Links and publishing"
+      },
+      "fields": {
+        "titleZh": "Chinese title",
+        "titleEn": "English title",
+        "eyebrowZh": "Chinese subtitle / series",
+        "eyebrowEn": "English subtitle / series",
+        "descriptionZh": "Chinese description",
+        "descriptionEn": "English description",
+        "category": "Category",
+        "tags": "Tags",
+        "tagsHint": "Separate tags with commas, e.g. wellness, community",
+        "tagsZh": "Chinese tags",
+        "tagsEn": "English tags",
+        "tagsHintZh": "用逗号分隔，例如：养生, 公益, 线下",
+        "tagsHintEn": "Separate with commas, e.g. wellness, community",
+        "scheduleType": "Schedule type",
+        "format": "Format",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "startTime": "Start time",
+        "endTime": "End time",
+        "scheduleZh": "Chinese schedule text",
+        "scheduleEn": "English schedule text",
+        "scheduleHintZh": "例如：每周六，或 8月30日、9月27日",
+        "scheduleHintEn": "e.g. Every Saturday or 30 Aug & 27 Sep",
+        "locationZh": "Chinese venue name",
+        "locationEn": "English venue name",
+        "addressZh": "Chinese address",
+        "addressEn": "English address",
+        "onlineUrl": "Online meeting URL",
+        "registrationUrl": "Registration URL",
+        "poster": "Poster image",
+        "posterZh": "Chinese poster",
+        "posterEn": "English poster",
+        "useSamePoster": "Use the same poster for Chinese and English",
+        "samePosterHint": "The Chinese poster will be used automatically; no second upload is needed.",
+        "sharedPoster": "Shared with Chinese",
+        "removePoster": "Remove poster",
+        "posterHint": "JPG, PNG, or WebP up to 8MB. Leave empty while editing to keep the current poster.",
+        "status": "Publication status"
+      },
+      "errors": {
+        "load": "Activities could not be loaded. Confirm that the database migration has been applied.",
+        "save": "The activity could not be saved. Please try again.",
+        "status": "The publication status could not be updated.",
+        "poster": "Choose a JPG, PNG, or WebP image no larger than 8MB.",
+        "titleRequired": "Enter the Chinese title before continuing."
+      }
     },
     "dashboard": {
       "title": "Dashboard",

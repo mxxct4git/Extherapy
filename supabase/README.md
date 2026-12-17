@@ -40,3 +40,22 @@ The script creates a confirmed Supabase Auth user with
 row. If the profile insert fails, it removes the newly created Auth user.
 
 After the command succeeds, remove `ADMIN_PASSWORD` from `.env.admin.local`.
+
+## Activities and courses
+
+Apply `create_activities.sql` to create the activities table, public poster
+bucket, `site_admin` RLS policies, and the six activities that were previously
+hard-coded in the website. The insert statements omit both `id` and
+`poster_path`: PostgreSQL generates UUIDs automatically and poster paths remain
+null until an administrator uploads them.
+
+The initial inserts use title checks, so rerunning the SQL does not duplicate
+the six records. Activity rows are never physically deleted by the application;
+the `is_published` flag controls whether a row is visible to the public. The
+migration is safe to rerun after an earlier activities setup: it adds the
+English `tags_en` and `poster_path_en` columns plus the poster-sharing flag, and
+fills the initial records without overwriting tags already entered by an
+administrator. Existing `poster_path` values remain the Chinese/default poster.
+It also removes the retired `poster_alt_zh`, `poster_alt_en`, `is_featured`, and
+`sort_order` columns; poster accessibility text now uses the localized title,
+and current/past placement is derived from the activity end date and time.

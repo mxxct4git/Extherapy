@@ -44,9 +44,157 @@
     "collapseMenu": "折叠侧边栏",
     "nav": {
       "dashboard": "后台首页",
+      "activities": "活动与课程",
       "settings": "设置",
       "website": "返回网站首页",
       "logout": "退出登录"
+    },
+    "activities": {
+      "title": "活动与课程管理",
+      "description": "创建和维护协会活动、公益课程及往期记录。下线后记录仍会保留，但不会向公众展示。",
+      "create": "新增活动",
+      "search": "搜索标题、地点或标签",
+      "edit": "编辑",
+      "publish": "上线",
+      "takeOffline": "下线",
+      "current": "当前活动",
+      "past": "往期活动",
+      "unscheduled": "日程待定",
+      "empty": "暂无活动记录",
+      "emptyHint": "点击“新增活动”创建第一条活动或课程。",
+      "cancel": "取消",
+      "close": "关闭",
+      "save": "保存活动",
+      "saving": "正在保存…",
+      "next": "下一步",
+      "back": "上一步",
+      "yes": "是",
+      "no": "否",
+      "status": {
+        "all": "全部状态",
+        "published": "已上线",
+        "offline": "已下线"
+      },
+      "phase": {
+        "all": "全部阶段"
+      },
+      "filters": {
+        "allCategories": "全部分类"
+      },
+      "pagination": {
+        "summary": "共 {{count}} 条活动",
+        "previous": "上一页",
+        "next": "下一页",
+        "page": "第 {{page}} / {{pages}} 页"
+      },
+      "table": {
+        "title": "活动标题",
+        "category": "分类",
+        "tags": "标签",
+        "schedule": "日程",
+        "status": "状态",
+        "actions": "操作"
+      },
+      "details": {
+        "action": "详情",
+        "description": "活动描述",
+        "schedule": "活动日程",
+        "location": "活动地点",
+        "poster": "活动海报",
+        "noPoster": "暂未上传海报"
+      },
+      "categories": {
+        "event": "协会活动",
+        "course": "课程",
+        "workshop": "工作坊",
+        "reading": "共读活动",
+        "community": "公益活动"
+      },
+      "scheduleTypes": {
+        "single": "单次活动",
+        "multiple": "多个场次",
+        "recurring": "周期重复"
+      },
+      "scheduleHints": {
+        "single": "填写活动日期和时间；未填写结束日期时，保存后会自动使用开始日期。",
+        "multiple": "开始日期和结束日期代表首场与末场，具体场次日期可填写在中英文日程说明中。",
+        "recurring": "填写周期的起止日期和统一时间，具体重复方式可填写在中英文日程说明中。"
+      },
+      "notifications": {
+        "created": "活动创建成功",
+        "updated": "活动更新成功",
+        "published": "活动已上线",
+        "offline": "活动已下线"
+      },
+      "formats": {
+        "offline": "线下",
+        "online": "线上",
+        "hybrid": "线上及线下"
+      },
+      "form": {
+        "createTitle": "新增活动或课程",
+        "editTitle": "编辑活动或课程",
+        "description": "填写公众展示所需的活动信息；英文内容可选填。",
+        "basic": "基本信息",
+        "schedule": "日期与时间",
+        "location": "地点与链接",
+        "links": "链接设置",
+        "poster": "活动海报",
+        "publish": "展示设置"
+      },
+      "steps": {
+        "label": "活动编辑步骤",
+        "basic": "基本信息",
+        "schedule": "日期与时间",
+        "publish": "链接与发布"
+      },
+      "fields": {
+        "titleZh": "中文标题",
+        "titleEn": "英文标题",
+        "eyebrowZh": "中文副标题 / 系列名称",
+        "eyebrowEn": "英文副标题 / 系列名称",
+        "descriptionZh": "中文描述",
+        "descriptionEn": "英文描述",
+        "category": "活动分类",
+        "tags": "标签",
+        "tagsHint": "用逗号分隔，例如：养生, 公益, 线下",
+        "tagsZh": "中文标签",
+        "tagsEn": "英文标签",
+        "tagsHintZh": "用逗号分隔，例如：养生, 公益, 线下",
+        "tagsHintEn": "Separate with commas, e.g. wellness, community",
+        "scheduleType": "日程类型",
+        "format": "活动形式",
+        "startDate": "开始日期",
+        "endDate": "结束日期",
+        "startTime": "开始时间",
+        "endTime": "结束时间",
+        "scheduleZh": "中文日程说明",
+        "scheduleEn": "英文日程说明",
+        "scheduleHintZh": "例如：每周六，或 8月30日、9月27日",
+        "scheduleHintEn": "e.g. Every Saturday or 30 Aug & 27 Sep",
+        "locationZh": "中文地点名称",
+        "locationEn": "英文地点名称",
+        "addressZh": "中文详细地址",
+        "addressEn": "英文详细地址",
+        "onlineUrl": "线上活动链接",
+        "registrationUrl": "报名链接",
+        "poster": "海报图片",
+        "posterZh": "中文海报",
+        "posterEn": "英文海报",
+        "useSamePoster": "中英文使用同一份海报",
+        "samePosterHint": "当前直接使用中文海报，无需重复上传。",
+        "sharedPoster": "与中文共用",
+        "removePoster": "移除海报",
+        "posterHint": "支持 JPG、PNG、WebP，最大 8MB。编辑时不选择文件会保留原海报。",
+        "status": "发布状态"
+      },
+      "errors": {
+        "load": "活动数据加载失败，请确认数据库迁移已经执行。",
+        "save": "活动保存失败，请稍后重试。",
+        "status": "发布状态更新失败，请稍后重试。",
+        "poster": "请选择不超过 8MB 的 JPG、PNG 或 WebP 图片。",
+        "titleRequired": "请先填写中文标题，再进入下一步。"
+      }
     },
     "dashboard": {
       "title": "后台首页",

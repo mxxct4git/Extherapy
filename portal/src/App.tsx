@@ -10,8 +10,10 @@ import { Login } from "./pages/Login";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminSettings } from "./pages/admin/AdminSettings";
+import { AdminActivities } from "./pages/admin/AdminActivities";
 import { PublicLayout } from "./components/PublicLayout";
 import { RequireAdmin } from "./auth/RequireAdmin";
+import { Toaster } from "./components/ui/toaster";
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
@@ -58,10 +60,12 @@ function App() {
         <Route element={<RequireAdmin />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
+            <Route path="activities" element={<AdminActivities />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>
         </Route>
       </Routes>
+      <Toaster />
     </>
   );
 }
