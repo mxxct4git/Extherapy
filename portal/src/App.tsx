@@ -1,5 +1,3 @@
-import { Header } from "./components/Header";
-import { Footer } from "./components/Footer";
 import { Home } from "./pages/Home";
 import { About } from "./pages/About";
 import { Membership } from "./pages/Membership";
@@ -8,6 +6,12 @@ import { Activities } from "./pages/Activities";
 import { Contact } from "./pages/Contact";
 import { ExternalTherapies } from "./pages/ExternalTherapies";
 import { MembershipApplication } from "./pages/MembershipApplication";
+import { Login } from "./pages/Login";
+import { AdminLayout } from "./pages/admin/AdminLayout";
+import { AdminDashboard } from "./pages/admin/AdminDashboard";
+import { AdminSettings } from "./pages/admin/AdminSettings";
+import { PublicLayout } from "./components/PublicLayout";
+import { RequireAdmin } from "./auth/RequireAdmin";
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
@@ -42,18 +46,23 @@ function HomePage() {
 
 function App() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <>
       <ScrollToLocation />
-      <Header />
-      <main>
-        <Routes>
+      <Routes>
+        <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/knowledge/external-therapies" element={<ExternalTherapies />} />
           <Route path="/membership/apply" element={<MembershipApplication />} />
-        </Routes>
-      </main>
-      <Footer />
-    </div>
+        </Route>
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="settings" element={<AdminSettings />} />
+          </Route>
+        </Route>
+      </Routes>
+    </>
   );
 }
 

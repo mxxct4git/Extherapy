@@ -77,20 +77,20 @@ alter table public.membership_applications enable row level security;
 revoke all on table public.membership_applications from anon, authenticated;
 grant select, update on table public.membership_applications to authenticated;
 
-drop policy if exists "Membership admins can read applications" on public.membership_applications;
-create policy "Membership admins can read applications"
+drop policy if exists "Site admins can read applications" on public.membership_applications;
+create policy "Site admins can read applications"
 on public.membership_applications
 for select
 to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'membership_admin');
+using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin');
 
-drop policy if exists "Membership admins can update applications" on public.membership_applications;
-create policy "Membership admins can update applications"
+drop policy if exists "Site admins can update applications" on public.membership_applications;
+create policy "Site admins can update applications"
 on public.membership_applications
 for update
 to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'membership_admin')
-with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'membership_admin');
+using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin')
+with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin');
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -118,24 +118,24 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "Membership admins can read signatures" on storage.objects;
-create policy "Membership admins can read signatures"
+drop policy if exists "Site admins can read signatures" on storage.objects;
+create policy "Site admins can read signatures"
 on storage.objects
 for select
 to authenticated
 using (
   bucket_id = 'membership-signatures'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'membership_admin'
+  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
 );
 
-drop policy if exists "Membership admins can read payment receipts" on storage.objects;
-create policy "Membership admins can read payment receipts"
+drop policy if exists "Site admins can read payment receipts" on storage.objects;
+create policy "Site admins can read payment receipts"
 on storage.objects
 for select
 to authenticated
 using (
   bucket_id = 'membership-payment-receipts'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'membership_admin'
+  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
 );
 
 comment on table public.membership_applications is

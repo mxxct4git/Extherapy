@@ -6,7 +6,69 @@
     "activities": "Activities",
     "contact": "Contact",
     "join": "Join Us",
+    "login": "Login",
+    "admin": "Administrator",
+    "dashboard": "Admin Dashboard",
+    "logout": "Log Out",
     "switchLang": "中文"
+  },
+  "auth": {
+    "title": "Administrator Login",
+    "description": "Sign in with a pre-authorised administrator account.",
+    "panelTitle": "Supporting every connection with care and trust",
+    "panelDescription": "Manage Association content, membership applications, and day-to-day operations from one secure workspace.",
+    "email": "Administrator email",
+    "emailPlaceholder": "Enter your administrator email",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Log In",
+    "signingIn": "Signing in…",
+    "backHome": "Back to website",
+    "errors": {
+      "credentials": "The email or password is incorrect.",
+      "access": "This account does not have administrator access or has been disabled."
+    }
+  },
+  "admin": {
+    "portal": "Admin Portal",
+    "navigation": "Admin navigation",
+    "menu": "Main menu",
+    "placeholder": "More administration tools will appear here",
+    "comingSoon": "Coming soon",
+    "secureSession": "Secure session active",
+    "openMenu": "Open admin menu",
+    "closeMenu": "Close admin menu",
+    "expandMenu": "Expand sidebar",
+    "collapseMenu": "Collapse sidebar",
+    "nav": {
+      "dashboard": "Dashboard",
+      "settings": "Settings",
+      "website": "Back to website",
+      "logout": "Log out"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "welcome": "Welcome back",
+      "description": "This is the CMETA administration workspace. Secure login and the responsive admin shell are ready for future management features.",
+      "cards": {
+        "applications": "Membership Applications",
+        "applicationsDesc": "Review and follow up on new membership applications.",
+        "activities": "Activities and Courses",
+        "activitiesDesc": "Maintain Association events, courses, and registrations.",
+        "more": "More Administration Tools",
+        "moreDesc": "Reserved for future content and operations features."
+      }
+    },
+    "settings": {
+      "title": "Account Settings",
+      "role": "Account role",
+      "siteAdmin": "Site administrator",
+      "status": "Account status",
+      "active": "Active",
+      "placeholder": "Password changes and administrator profile management will be available in a future release."
+    }
   },
   "home": {
     "hero": {

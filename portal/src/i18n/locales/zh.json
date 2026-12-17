@@ -6,7 +6,69 @@
     "activities": "活动课程",
     "contact": "联系我们",
     "join": "加入协会",
+    "login": "登录",
+    "admin": "管理员",
+    "dashboard": "进入管理后台",
+    "logout": "退出登录",
     "switchLang": "English"
+  },
+  "auth": {
+    "title": "管理员登录",
+    "description": "请使用预先创建的管理员账号进入后台。",
+    "panelTitle": "以专业与信任，守护协会的每一次连接",
+    "panelDescription": "在统一的管理空间中处理协会内容、会员申请与日常运营。",
+    "email": "管理员邮箱",
+    "emailPlaceholder": "请输入管理员邮箱",
+    "password": "密码",
+    "passwordPlaceholder": "请输入密码",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "submit": "登录",
+    "signingIn": "正在登录…",
+    "backHome": "返回网站首页",
+    "errors": {
+      "credentials": "邮箱或密码错误，请重新输入。",
+      "access": "该账号没有管理员权限或已被停用。"
+    }
+  },
+  "admin": {
+    "portal": "管理后台",
+    "navigation": "后台导航",
+    "menu": "主要菜单",
+    "placeholder": "更多管理功能将在这里逐步开放",
+    "comingSoon": "即将开放",
+    "secureSession": "安全会话已启用",
+    "openMenu": "打开后台菜单",
+    "closeMenu": "关闭后台菜单",
+    "expandMenu": "展开侧边栏",
+    "collapseMenu": "折叠侧边栏",
+    "nav": {
+      "dashboard": "后台首页",
+      "settings": "设置",
+      "website": "返回网站首页",
+      "logout": "退出登录"
+    },
+    "dashboard": {
+      "title": "后台首页",
+      "welcome": "欢迎回来",
+      "description": "这是 CMETA 的管理工作台。当前已完成安全登录和后台基础布局，后续功能可以在此基础上继续扩展。",
+      "cards": {
+        "applications": "会员申请管理",
+        "applicationsDesc": "查看、审核并跟进最新的入会申请。",
+        "activities": "活动与课程",
+        "activitiesDesc": "维护协会活动、课程和报名信息。",
+        "more": "更多管理功能",
+        "moreDesc": "为后续内容管理和运营工具预留空间。"
+      }
+    },
+    "settings": {
+      "title": "账号设置",
+      "role": "账号角色",
+      "siteAdmin": "网站管理员",
+      "status": "账号状态",
+      "active": "正常使用",
+      "placeholder": "密码修改、管理员资料维护等功能将在后续版本中开放。"
+    }
   },
   "home": {
     "hero": {
