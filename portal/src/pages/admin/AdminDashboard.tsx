@@ -1,6 +1,7 @@
 import { useAuth } from "@/auth/AuthProvider";
 import { ArrowUpRight, CalendarDays, ClipboardList, Construction, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 export function AdminDashboard() {
   const { t } = useTranslation();
@@ -23,20 +24,22 @@ export function AdminDashboard() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[
-          { icon: ClipboardList, title: t("admin.dashboard.cards.applications"), description: t("admin.dashboard.cards.applicationsDesc") },
-          { icon: CalendarDays, title: t("admin.dashboard.cards.activities"), description: t("admin.dashboard.cards.activitiesDesc") },
+          { icon: ClipboardList, title: t("admin.applications.title"), description: t("admin.dashboard.cards.applicationsDesc"), to: "/admin/applications" },
+          { icon: CalendarDays, title: t("admin.dashboard.cards.activities"), description: t("admin.dashboard.cards.activitiesDesc"), to: "/admin/activities" },
           { icon: Construction, title: t("admin.dashboard.cards.more"), description: t("admin.dashboard.cards.moreDesc") },
-        ].map(({ icon: Icon, title, description }) => (
-          <article key={title} className="group rounded-2xl border border-primary/10 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+        ].map(({ icon: Icon, title, description, to }) => (
+          <article key={title} className="group relative rounded-2xl border border-primary/10 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
             <div className="flex items-start justify-between">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/8 text-primary">
                 <Icon className="h-5 w-5" />
               </div>
               <ArrowUpRight className="h-5 w-5 text-foreground/20 transition group-hover:text-primary" />
             </div>
-            <h3 className="mt-5 font-serif text-xl font-semibold text-dark">{title}</h3>
+            <h3 className="mt-5 font-serif text-xl font-semibold text-dark">
+              {to ? <Link to={to} className="after:absolute after:inset-0">{title}</Link> : title}
+            </h3>
             <p className="mt-2 text-sm leading-6 text-foreground/55">{description}</p>
-            <span className="mt-5 inline-block rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">{t("admin.comingSoon")}</span>
+            {!to && <span className="mt-5 inline-block rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">{t("admin.comingSoon")}</span>}
           </article>
         ))}
       </section>

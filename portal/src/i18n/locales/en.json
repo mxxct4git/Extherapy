@@ -45,9 +45,57 @@
     "nav": {
       "dashboard": "Dashboard",
       "activities": "Activities & Courses",
+      "applications": "Membership Applications",
       "settings": "Settings",
       "website": "Back to website",
       "logout": "Log out"
+    },
+    "common": {
+      "actions": "Actions",
+      "details": "Details",
+      "close": "Close"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} / {{pages}}"
+    },
+    "applications": {
+      "title": "Membership Applications",
+      "search": "Search by reference or name",
+      "allTypes": "All membership types",
+      "allStatuses": "All application statuses",
+      "applicant": "Applicant",
+      "status": "Application status",
+      "payment": "Payment status",
+      "statuses": {
+        "submitted": "Submitted",
+        "under_review": "Under review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "payments": {
+        "pending": "Pending",
+        "proof_submitted": "Proof submitted",
+        "confirmed": "Confirmed",
+        "waived": "Waived"
+      },
+      "summary": "{{count}} applications",
+      "empty": "No membership applications yet",
+      "noResults": "No matching applications",
+      "loadError": "Unable to load applications. Please try again.",
+      "fileError": "Unable to load attachment",
+      "retry": "Retry",
+      "preferredLanguage": "Preferred language",
+      "reviewedAt": "Reviewed at",
+      "approvedAt": "Approved at",
+      "reviewAndPayment": "Application and payment",
+      "paymentReference": "Payment reference",
+      "receipt": "View payment receipt",
+      "declarationVersion": "Declaration version",
+      "accepted": "Accepted",
+      "notAccepted": "Not accepted"
     },
     "activities": {
       "title": "Activities & Courses",
@@ -63,7 +111,6 @@
       "empty": "No activities yet",
       "emptyHint": "Select “New activity” to create the first event or course.",
       "cancel": "Cancel",
-      "close": "Close",
       "save": "Save activity",
       "saving": "Saving…",
       "next": "Next",
@@ -82,21 +129,16 @@
         "allCategories": "All categories"
       },
       "pagination": {
-        "summary": "{{count}} activities",
-        "previous": "Previous",
-        "next": "Next",
-        "page": "Page {{page}} / {{pages}}"
+        "summary": "{{count}} activities"
       },
       "table": {
         "title": "Activity",
         "category": "Category",
         "tags": "Tags",
         "schedule": "Schedule",
-        "status": "Status",
-        "actions": "Actions"
+        "status": "Status"
       },
       "details": {
-        "action": "Details",
         "description": "Description",
         "schedule": "Schedule",
         "location": "Location",
@@ -199,10 +241,9 @@
     "dashboard": {
       "title": "Dashboard",
       "welcome": "Welcome back",
-      "description": "This is the CMETA administration workspace. Secure login and the responsive admin shell are ready for future management features.",
+      "description": "View membership applications and manage Association activities and courses.",
       "cards": {
-        "applications": "Membership Applications",
-        "applicationsDesc": "Review and follow up on new membership applications.",
+        "applicationsDesc": "View applications, applicant details, and payment status.",
         "activities": "Activities and Courses",
         "activitiesDesc": "Maintain Association events, courses, and registrations.",
         "more": "More Administration Tools",

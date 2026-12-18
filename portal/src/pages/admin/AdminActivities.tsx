@@ -1,3 +1,5 @@
+import { AdminPagination } from "@/components/admin/AdminPagination";
+import { DetailValue } from "@/components/admin/DetailValue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,7 +12,7 @@ import { getActivityPosterUrl, listAdminActivities, saveActivity, setActivityPub
 import type { Activity, ActivityCategory, ActivityFormat, ActivityInput, ActivityScheduleType } from "@/types/activity";
 import { isPastActivity } from "@/lib/activityStatus";
 import { toast } from "@/lib/toast";
-import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Eye, EyeOff, FileText, Image, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { CalendarDays, ExternalLink, Eye, EyeOff, FileText, Image, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -103,15 +105,6 @@ function activityToForm(activity: Activity): ActivityFormState {
 function optional(value: string) {
   const output = value.trim();
   return output || null;
-}
-
-function DetailValue({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
-  return (
-    <div className={className}>
-      <p className="text-xs font-medium text-foreground/40">{label}</p>
-      <div className="mt-1.5 text-sm leading-6 text-dark">{children || "—"}</div>
-    </div>
-  );
 }
 
 interface ActivityDetailsProps {
@@ -223,7 +216,7 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
         </div>
 
         <div className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-primary/10 bg-white/95 px-5 py-4 backdrop-blur sm:flex-row sm:justify-end sm:px-7">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("admin.activities.close")}</Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("admin.common.close")}</Button>
           <Button type="button" onClick={() => { onOpenChange(false); onEdit(activity); }} className="gap-2 bg-primary text-white hover:bg-deep"><Pencil className="h-4 w-4" />{t("admin.activities.edit")}</Button>
         </div>
       </DialogContent>
@@ -715,7 +708,7 @@ export function AdminActivities() {
                   <th className="w-44 px-4 py-4">{t("admin.activities.table.tags")}</th>
                   <th className="w-52 px-4 py-4">{t("admin.activities.table.schedule")}</th>
                   <th className="w-44 px-4 py-4">{t("admin.activities.table.status")}</th>
-                  <th className="w-72 px-5 py-4 text-right">{t("admin.activities.table.actions")}</th>
+                  <th className="w-72 px-5 py-4 text-right">{t("admin.common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary/8">
@@ -745,7 +738,7 @@ export function AdminActivities() {
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                         <Button variant="ghost" size="sm" onClick={() => openDetail(activity)} className="h-8 gap-1.5 rounded-lg px-2.5 text-primary hover:bg-primary/8 hover:text-primary">
-                          <FileText className="h-3.5 w-3.5" />{t("admin.activities.details.action")}
+                          <FileText className="h-3.5 w-3.5" />{t("admin.common.details")}
                         </Button>
                         <Button variant="outline" size="sm" onClick={() => openEdit(activity)} className="h-8 gap-1.5 rounded-lg border-primary/20 bg-white px-2.5 text-primary hover:bg-secondary hover:text-primary">
                           <Pencil className="h-3.5 w-3.5" />{t("admin.activities.edit")}
@@ -769,18 +762,12 @@ export function AdminActivities() {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col gap-3 border-t border-primary/10 bg-[#f7f9f8] px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-foreground/50">{t("admin.activities.pagination.summary", { count: filtered.length })}</p>
-            <div className="flex items-center justify-between gap-3 sm:justify-end">
-              <Button type="button" variant="outline" size="sm" disabled={currentPage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="gap-1.5 border-primary/15 bg-white text-primary hover:bg-secondary">
-                <ChevronLeft className="h-4 w-4" />{t("admin.activities.pagination.previous")}
-              </Button>
-              <span className="min-w-20 text-center text-xs font-medium text-foreground/55">{t("admin.activities.pagination.page", { page: currentPage, pages: pageCount })}</span>
-              <Button type="button" variant="outline" size="sm" disabled={currentPage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} className="gap-1.5 border-primary/15 bg-white text-primary hover:bg-secondary">
-                {t("admin.activities.pagination.next")}<ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <AdminPagination
+            summary={t("admin.activities.pagination.summary", { count: filtered.length })}
+            page={currentPage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

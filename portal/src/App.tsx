@@ -11,6 +11,7 @@ import { AdminLayout } from "./pages/admin/AdminLayout";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminSettings } from "./pages/admin/AdminSettings";
 import { AdminActivities } from "./pages/admin/AdminActivities";
+import { AdminApplications } from "./pages/admin/AdminApplications";
 import { PublicLayout } from "./components/PublicLayout";
 import { RequireAdmin } from "./auth/RequireAdmin";
 import { Toaster } from "./components/ui/toaster";
@@ -62,6 +63,7 @@ function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="activities" element={<AdminActivities />} />
+            <Route path="applications" element={<AdminApplications />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>
         </Route>

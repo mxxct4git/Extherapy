@@ -1,10 +1,10 @@
 import { useAuth } from "@/auth/AuthProvider";
-import logoUrl from "@/assets/logo.png";
 import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
   ChevronRight,
   CalendarDays,
+  ClipboardList,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -36,18 +36,21 @@ function Sidebar({ collapsed, mobile, onClose, onToggle }: SidebarProps) {
   const links = [
     { to: "/admin", label: t("admin.nav.dashboard"), icon: LayoutDashboard, end: true },
     { to: "/admin/activities", label: t("admin.nav.activities"), icon: CalendarDays, end: false },
+    { to: "/admin/applications", label: t("admin.nav.applications"), icon: ClipboardList, end: false },
   ];
 
   return (
     <div className="flex h-full flex-col bg-[#072720] text-white">
-      <div className={cn("flex h-24 items-center border-b border-white/10", collapsed && !mobile ? "justify-center px-3" : "gap-3 px-5")}>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-lg">
-          <img src={logoUrl} alt="CMETA" className="h-full w-auto object-contain" />
-        </div>
+      <div className={cn("flex h-[4.5rem] shrink-0 items-center border-b border-white/10 lg:h-20", collapsed && !mobile ? "justify-center" : "gap-3 px-5")}>
+        <img
+          src="/favicon.png"
+          alt={collapsed && !mobile ? "CMETA" : ""}
+          className={cn("shrink-0 object-contain", collapsed && !mobile ? "h-10 w-10" : "h-12 w-12")}
+        />
         {(!collapsed || mobile) && (
           <div className="min-w-0 flex-1">
-            <p className="truncate font-serif text-base font-semibold">CMETA</p>
-            <p className="mt-1 truncate text-[10px] uppercase tracking-[0.16em] text-white/45">{t("admin.portal")}</p>
+            <p className="font-serif text-xl font-semibold leading-tight tracking-[0.08em]">CMETA</p>
+            <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.18em] text-gold">{t("admin.portal")}</p>
           </div>
         )}
         {mobile && (
@@ -163,11 +166,12 @@ export function AdminLayout() {
     });
   };
 
-  const pageTitle = location.pathname.startsWith("/admin/activities")
-    ? t("admin.activities.title")
-    : location.pathname === "/admin/settings"
-      ? t("admin.settings.title")
-      : t("admin.dashboard.title");
+  const titles: Record<string, string> = {
+    activities: t("admin.activities.title"),
+    applications: t("admin.applications.title"),
+    settings: t("admin.settings.title"),
+  };
+  const pageTitle = titles[location.pathname.split("/")[2]] ?? t("admin.dashboard.title");
 
   return (
     <div className="flex min-h-screen bg-[#f4f7f5] text-foreground">
