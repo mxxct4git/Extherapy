@@ -1,4 +1,12 @@
-# React + TypeScript + Vite
+# CMETA portal
+
+Run `npm run dev` from this directory and open http://localhost:4173.
+For a production build preview, stop the dev server first, then run
+`npm run build` and `npm run preview`. Both commands that serve the app use
+the same origin allowed by Supabase and R2. If the port is busy, Vite stops
+instead of silently switching to another origin.
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 

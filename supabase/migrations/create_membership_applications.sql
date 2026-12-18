@@ -92,51 +92,5 @@ to authenticated
 using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin')
 with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin');
 
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'membership-signatures',
-  'membership-signatures',
-  false,
-  512000,
-  array['image/webp', 'image/png']
-)
-on conflict (id) do update set
-  public = excluded.public,
-  file_size_limit = excluded.file_size_limit,
-  allowed_mime_types = excluded.allowed_mime_types;
-
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'membership-payment-receipts',
-  'membership-payment-receipts',
-  false,
-  5242880,
-  array['image/webp', 'image/png', 'image/jpeg', 'application/pdf']
-)
-on conflict (id) do update set
-  public = excluded.public,
-  file_size_limit = excluded.file_size_limit,
-  allowed_mime_types = excluded.allowed_mime_types;
-
-drop policy if exists "Site admins can read signatures" on storage.objects;
-create policy "Site admins can read signatures"
-on storage.objects
-for select
-to authenticated
-using (
-  bucket_id = 'membership-signatures'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);
-
-drop policy if exists "Site admins can read payment receipts" on storage.objects;
-create policy "Site admins can read payment receipts"
-on storage.objects
-for select
-to authenticated
-using (
-  bucket_id = 'membership-payment-receipts'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);
-
 comment on table public.membership_applications is
   'Private CMETA membership applications. Public submissions are accepted only through the submit-membership Edge Function.';

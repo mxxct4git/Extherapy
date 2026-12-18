@@ -1,3 +1,4 @@
+import { removePosters, uploadPoster } from "@/lib/r2Storage";
 import { supabase } from "@/lib/supabase";
 import type { Activity, ActivityInput } from "@/types/activity";
 
@@ -8,16 +9,6 @@ const activityColumns = `
   address_zh, address_en, online_url, registration_url, poster_path, poster_path_en,
   use_same_poster, is_published, published_at, created_at, updated_at
 `;
-
-function safeFileName(name: string) {
-  const extension = name.split(".").pop()?.toLowerCase() || "jpg";
-  return `${crypto.randomUUID()}.${extension.replace(/[^a-z0-9]/g, "") || "jpg"}`;
-}
-
-export function getActivityPosterUrl(path: string | null) {
-  if (!path) return null;
-  return supabase.storage.from("activity-posters").getPublicUrl(path).data.publicUrl;
-}
 
 export async function listAdminActivities() {
   const { data, error } = await supabase
@@ -42,18 +33,9 @@ export async function listPublishedActivities() {
   return (data || []) as Activity[];
 }
 
-async function uploadPoster(activityId: string, language: "zh" | "en", file: File) {
-  const path = `${activityId}/${language}/${safeFileName(file.name)}`;
-  const { error } = await supabase.storage
-    .from("activity-posters")
-    .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
-  if (error) throw error;
-  return path;
-}
-
 interface ActivityPosterFiles {
-  zh?: File | null;
-  en?: File | null;
+  zh?: Blob | null;
+  en?: Blob | null;
   removeZh?: boolean;
   removeEn?: boolean;
 }
@@ -82,18 +64,14 @@ export async function saveActivity(input: ActivityInput, posters: ActivityPoster
 
     if (error) throw error;
 
-    const replacedPaths = [
-      previousZhPath && (uploadedZhPath || posters.removeZh) ? previousZhPath : null,
-      previousEnPath && (uploadedEnPath || posters.removeEn) ? previousEnPath : null,
-    ].filter((path): path is string => Boolean(path));
-    if (replacedPaths.length > 0) {
-      await supabase.storage.from("activity-posters").remove(replacedPaths);
-    }
-
-    return data as Activity;
+    const replacedPaths = [previousZhPath, previousEnPath].filter(
+      (path): path is string => !!path && path !== data.poster_path && path !== data.poster_path_en,
+    );
+    const cleaned = await removePosters(input.id, replacedPaths);
+    return { activity: data as Activity, cleaned };
   } catch (error) {
     const uploadedPaths = [uploadedZhPath, uploadedEnPath].filter((path): path is string => Boolean(path));
-    if (uploadedPaths.length > 0) await supabase.storage.from("activity-posters").remove(uploadedPaths);
+    await removePosters(input.id, uploadedPaths);
     throw error;
   }
 }

@@ -1,3 +1,4 @@
+import { encodeWebP } from "@/lib/imageCompression";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -117,7 +118,9 @@ export const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad
     const output = document.createElement("canvas");
     output.width = Math.max(1, Math.round(sourceWidth * scale));
     output.height = Math.max(1, Math.round(sourceHeight * scale));
-    output.getContext("2d")?.drawImage(
+    const outputContext = output.getContext("2d");
+    if (!outputContext) throw new Error("SIGNATURE_EXPORT_FAILED");
+    outputContext.drawImage(
       canvas,
       left,
       top,
@@ -129,13 +132,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad
       output.height,
     );
 
-    return new Promise<Blob>((resolve, reject) => {
-      output.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("SIGNATURE_EXPORT_FAILED"))),
-        "image/webp",
-        0.82,
-      );
-    });
+    return encodeWebP(outputContext, 0.82);
   };
 
   useImperativeHandle(ref, () => ({ clear, isEmpty: () => emptyRef.current, exportCompressed }));

@@ -1,4 +1,5 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.109.0";
+import { putMembershipFile, removeMembershipFile } from "../_shared/membershipFiles.ts";
 
 const allowedGenders = new Set(["female", "male", "non_binary", "prefer_not_to_say"]);
 const allowedMembershipTypes = new Set(["ordinary", "professional"]);
@@ -131,11 +132,12 @@ Deno.serve(async (request) => {
     const reference = referenceNumber();
     const year = new Date().getUTCFullYear();
     const signaturePath = `${year}/${applicationId}/signature.webp`;
-    const signatureBytes = new Uint8Array(await signatureValue.arrayBuffer());
-    const { error: uploadError } = await supabase.storage
-      .from("membership-signatures")
-      .upload(signaturePath, signatureBytes, { contentType: "image/webp", upsert: false });
-    if (uploadError) throw uploadError;
+    const signatureBytes = await signatureValue.arrayBuffer();
+    const signatureHeader = new DataView(signatureBytes);
+    if (signatureHeader.getUint32(0) !== 0x52494646 || signatureHeader.getUint32(8) !== 0x57454250) {
+      return json(request, { error: "INVALID_SIGNATURE" }, 400);
+    }
+    await putMembershipFile(signaturePath, signatureBytes);
 
     const row = {
       id: applicationId,
@@ -168,7 +170,10 @@ Deno.serve(async (request) => {
       .single();
 
     if (insertError) {
-      await supabase.storage.from("membership-signatures").remove([signaturePath]);
+      // A lost response can follow a successful commit. Only remove a confirmed orphan.
+      const { data: existing, error: lookupError } = await supabase.from("membership_applications")
+        .select("id").eq("id", applicationId).maybeSingle();
+      if (!lookupError && !existing) await removeMembershipFile(signaturePath);
       throw insertError;
     }
 
@@ -178,7 +183,7 @@ Deno.serve(async (request) => {
       submittedAt: data.submitted_at,
     }, 201);
   } catch (error) {
-    console.error("Membership submission failed", error);
+    console.error("Membership submission failed", error instanceof Error ? error.name : "DatabaseError");
     const message = error instanceof Error && error.message === "INVALID_FORM" ? "INVALID_FORM" : "SUBMISSION_FAILED";
     return json(request, { error: message }, message === "INVALID_FORM" ? 400 : 500);
   }

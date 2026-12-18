@@ -51,7 +51,6 @@ export interface MembershipApplicationDetails {
   declaration_accepted: boolean;
   declaration_version: string;
   signed_at: string;
-  signature_storage_path: string;
   payment_reference: string | null;
   payment_receipt_storage_path: string | null;
   reviewed_at: string | null;

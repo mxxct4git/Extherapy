@@ -1,3 +1,6 @@
+import { ActivityPosterField } from "@/components/admin/ActivityPosterField";
+import { compressPoster, isPosterFile, posterMaxUploadMB, type CompressedPoster } from "@/lib/imageCompression";
+import { getActivityPosterUrl, PosterUploadError } from "@/lib/r2Storage";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { DetailValue } from "@/components/admin/DetailValue";
 import { Button } from "@/components/ui/button";
@@ -8,12 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getActivityPosterUrl, listAdminActivities, saveActivity, setActivityPublished } from "@/lib/activityApi";
+import { listAdminActivities, saveActivity, setActivityPublished } from "@/lib/activityApi";
 import type { Activity, ActivityCategory, ActivityFormat, ActivityInput, ActivityScheduleType } from "@/types/activity";
 import { isPastActivity } from "@/lib/activityStatus";
 import { toast } from "@/lib/toast";
-import { CalendarDays, ExternalLink, Eye, EyeOff, FileText, Image, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { CalendarDays, ExternalLink, Eye, EyeOff, FileText, Image, Loader2, Pencil, Plus, Search } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 type ActivityFormState = {
@@ -134,7 +137,7 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
   };
   const renderPoster = (url: string | null, alt: string, shared = false) => (
     <div className="relative flex aspect-[3/4] w-full max-w-48 items-center justify-center overflow-hidden rounded-xl border border-dashed border-primary/15 bg-[#f7f9f8]">
-      {url ? <img src={url} alt={alt} className="h-full w-full object-cover" /> : <div className="px-4 text-center"><Image className="mx-auto h-8 w-8 text-primary/20" /><p className="mt-2 text-xs text-foreground/40">{t("admin.activities.details.noPoster")}</p></div>}
+      {url ? <img src={url} alt={alt} className="h-full w-full object-contain" /> : <div className="px-4 text-center"><Image className="mx-auto h-8 w-8 text-primary/20" /><p className="mt-2 text-xs text-foreground/40">{t("admin.activities.details.noPoster")}</p></div>}
       {shared && url && <span className="absolute bottom-2 left-2 rounded-md bg-primary/85 px-2 py-1 text-[10px] font-semibold text-white">{t("admin.activities.fields.sharedPoster")}</span>}
     </div>
   );
@@ -224,77 +227,77 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
   );
 }
 
+function usePoster(path: string | null, setError: (error: string) => void) {
+  const { t } = useTranslation();
+  const [compressed, setCompressed] = useState<CompressedPoster | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!compressed) return;
+    const url = URL.createObjectURL(compressed.blob);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [compressed]);
+
+  const onSelect = async (file: File) => {
+    if (!isPosterFile(file)) {
+      setError(t("admin.activities.errors.poster", { max: posterMaxUploadMB }));
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      setCompressed(await compressPoster(file));
+      setRemoved(false);
+    } catch {
+      setError(t("admin.activities.errors.compression"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onRemove = () => {
+    setCompressed(null);
+    setPreview(null);
+    setRemoved(true);
+    setError("");
+  };
+
+  return {
+    removed,
+    compressed,
+    preview: removed ? null : preview || getActivityPosterUrl(path),
+    busy,
+    onSelect,
+    onRemove,
+  };
+}
+
 interface ActivityEditorProps {
-  open: boolean;
   activity: Activity | null;
   onOpenChange: (open: boolean) => void;
   onSaved: (activity: Activity) => void;
 }
 
-function ActivityEditor({ open, activity, onOpenChange, onSaved }: ActivityEditorProps) {
+function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps) {
   const { t } = useTranslation();
-  const [form, setForm] = useState<ActivityFormState>(emptyForm);
-  const [posterZh, setPosterZh] = useState<File | null>(null);
-  const [posterEn, setPosterEn] = useState<File | null>(null);
-  const [removePosterZh, setRemovePosterZh] = useState(false);
-  const [removePosterEn, setRemovePosterEn] = useState(false);
+  const [form, setForm] = useState<ActivityFormState>(() => activity ? activityToForm(activity) : emptyForm);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const posterZhInputRef = useRef<HTMLInputElement>(null);
-  const posterEnInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    setForm(activity ? activityToForm(activity) : emptyForm);
-    setPosterZh(null);
-    setPosterEn(null);
-    setRemovePosterZh(false);
-    setRemovePosterEn(false);
-    setStep(1);
-    if (posterZhInputRef.current) posterZhInputRef.current.value = "";
-    if (posterEnInputRef.current) posterEnInputRef.current.value = "";
-    setError("");
-  }, [activity, open]);
+  const posterZh = usePoster(activity?.poster_path ?? null, setError);
+  const posterEn = usePoster(activity?.poster_path_en ?? null, setError);
+  const compressing = posterZh.busy || posterEn.busy;
 
   const update = <K extends keyof ActivityFormState>(key: K, value: ActivityFormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
-  const handlePoster = (language: "zh" | "en", file: File | undefined) => {
-    setError("");
-    if (!file) {
-      if (language === "zh") setPosterZh(null);
-      else setPosterEn(null);
-      return;
-    }
-    if (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) {
-      setError(t("admin.activities.errors.poster"));
-      return;
-    }
-    if (language === "zh") {
-      setPosterZh(file);
-      setRemovePosterZh(false);
-    } else {
-      setPosterEn(file);
-      setRemovePosterEn(false);
-    }
-  };
-
-  const handleRemovePoster = (language: "zh" | "en") => {
-    if (language === "zh") {
-      setPosterZh(null);
-      setRemovePosterZh(true);
-      if (posterZhInputRef.current) posterZhInputRef.current.value = "";
-    } else {
-      setPosterEn(null);
-      setRemovePosterEn(true);
-      if (posterEnInputRef.current) posterEnInputRef.current.value = "";
-    }
-  };
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving || compressing || step !== 3) return;
     if (!form.title_zh.trim()) {
       setStep(1);
       setError(t("admin.activities.errors.titleRequired"));
@@ -337,38 +340,26 @@ function ActivityEditor({ open, activity, onOpenChange, onSaved }: ActivityEdito
     };
 
     try {
-      const saved = await saveActivity(payload, {
-        zh: posterZh,
-        en: posterEn,
-        removeZh: removePosterZh,
-        removeEn: removePosterEn,
+      const { activity: saved, cleaned } = await saveActivity(payload, {
+        zh: posterZh.compressed?.blob,
+        en: posterEn.compressed?.blob,
+        removeZh: posterZh.removed,
+        removeEn: posterEn.removed,
       });
       onSaved(saved);
       onOpenChange(false);
       toast.success(activity ? t("admin.activities.notifications.updated") : t("admin.activities.notifications.created"));
+      if (!cleaned) toast.info(t("admin.activities.errors.posterCleanup"));
     } catch (saveError) {
-      console.error("Failed to save activity", saveError);
-      setError(t("admin.activities.errors.save"));
-      toast.error(t("admin.activities.errors.save"));
+      const message = saveError instanceof PosterUploadError
+        ? t(`admin.activities.errors.${saveError.message}`)
+        : t("admin.activities.errors.save");
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
   };
-
-  const existingPosterZh = activity?.poster_path ? getActivityPosterUrl(activity.poster_path) : null;
-  const existingPosterEn = activity?.poster_path_en ? getActivityPosterUrl(activity.poster_path_en) : null;
-  const posterPreviewZh = useMemo(() => removePosterZh ? null : posterZh ? URL.createObjectURL(posterZh) : existingPosterZh, [existingPosterZh, posterZh, removePosterZh]);
-  const posterPreviewEn = useMemo(() => removePosterEn ? null : posterEn ? URL.createObjectURL(posterEn) : existingPosterEn, [existingPosterEn, posterEn, removePosterEn]);
-
-  useEffect(() => {
-    if (!posterZh || !posterPreviewZh) return;
-    return () => URL.revokeObjectURL(posterPreviewZh);
-  }, [posterPreviewZh, posterZh]);
-
-  useEffect(() => {
-    if (!posterEn || !posterPreviewEn) return;
-    return () => URL.revokeObjectURL(posterPreviewEn);
-  }, [posterEn, posterPreviewEn]);
 
   const goToNextStep = () => {
     if (step === 1 && !form.title_zh.trim()) {
@@ -386,7 +377,7 @@ function ActivityEditor({ open, activity, onOpenChange, onSaved }: ActivityEdito
   ];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
       <DialogContent className="max-h-[94vh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto rounded-2xl border-0 bg-[#f7f9f8] p-0 sm:w-full sm:rounded-3xl">
         <DialogHeader className="sticky top-0 z-10 border-b border-primary/10 bg-white/95 px-5 py-5 pr-14 text-left backdrop-blur sm:px-7">
           <DialogTitle className="font-serif text-2xl text-primary">
@@ -424,46 +415,13 @@ function ActivityEditor({ open, activity, onOpenChange, onSaved }: ActivityEdito
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="rounded-xl border border-primary/10 bg-[#f7f9f8] p-4">
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem] sm:items-start">
-                  <div>
-                    <Label htmlFor="poster-zh">{t("admin.activities.fields.posterZh")}</Label>
-                    <Input ref={posterZhInputRef} id="poster-zh" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handlePoster("zh", e.target.files?.[0])} />
-                    <p className="mt-2 text-xs leading-5 text-foreground/45">{t("admin.activities.fields.posterHint")}</p>
-                  </div>
-                  <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-dashed border-primary/15 bg-white">
-                    {posterPreviewZh ? <img src={posterPreviewZh} alt={form.title_zh} className="h-full w-full object-cover" /> : <Image className="h-8 w-8 text-primary/25" />}
-                    {posterPreviewZh && (
-                      <Button type="button" variant="outline" size="icon" onClick={() => handleRemovePoster("zh")} aria-label={t("admin.activities.fields.removePoster")} title={t("admin.activities.fields.removePoster")} className="absolute right-2 top-2 h-8 w-8 border-red-200 bg-white/95 text-red-600 shadow-sm hover:bg-red-50 hover:text-red-700">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-primary/10 bg-[#f7f9f8] p-4">
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem] sm:items-start">
-                  <div>
-                    <Label htmlFor="poster-en">{t("admin.activities.fields.posterEn")}</Label>
-                    <Input ref={posterEnInputRef} id="poster-en" type="file" accept="image/jpeg,image/png,image/webp" disabled={form.use_same_poster} onChange={(e) => handlePoster("en", e.target.files?.[0])} />
-                    <p className="mt-2 text-xs leading-5 text-foreground/45">
-                      {form.use_same_poster ? t("admin.activities.fields.samePosterHint") : t("admin.activities.fields.posterHint")}
-                    </p>
-                  </div>
-                  <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-dashed border-primary/15 bg-white">
-                    {(form.use_same_poster ? posterPreviewZh : posterPreviewEn) ? (
-                      <img src={(form.use_same_poster ? posterPreviewZh : posterPreviewEn) || ""} alt={form.title_en || form.title_zh} className="h-full w-full object-cover" />
-                    ) : <Image className="h-8 w-8 text-primary/25" />}
-                    {form.use_same_poster && posterPreviewZh && <span className="absolute bottom-2 left-2 rounded-md bg-primary/85 px-2 py-1 text-[10px] font-semibold text-white">{t("admin.activities.fields.sharedPoster")}</span>}
-                    {!form.use_same_poster && posterPreviewEn && (
-                      <Button type="button" variant="outline" size="icon" onClick={() => handleRemovePoster("en")} aria-label={t("admin.activities.fields.removePoster")} title={t("admin.activities.fields.removePoster")} className="absolute right-2 top-2 h-8 w-8 border-red-200 bg-white/95 text-red-600 shadow-sm hover:bg-red-50 hover:text-red-700">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <ActivityPosterField language="zh" {...posterZh} />
+              <ActivityPosterField
+                language="en"
+                {...posterEn}
+                shared={form.use_same_poster}
+                preview={form.use_same_poster ? posterZh.preview : posterEn.preview}
+              />
             </div>
           </section>
 
@@ -543,13 +501,13 @@ function ActivityEditor({ open, activity, onOpenChange, onSaved }: ActivityEdito
           {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
 
           <div className="sticky bottom-0 -mx-5 flex flex-col-reverse gap-3 border-t border-primary/10 bg-white/95 px-5 py-4 backdrop-blur sm:-mx-7 sm:flex-row sm:justify-between sm:px-7">
-            <Button type="button" variant="outline" onClick={() => step === 1 ? onOpenChange(false) : setStep((step - 1) as 1 | 2)}>
+            <Button type="button" variant="outline" disabled={saving} onClick={() => step === 1 ? onOpenChange(false) : setStep((step - 1) as 1 | 2)}>
               {step === 1 ? t("admin.activities.cancel") : t("admin.activities.back")}
             </Button>
             {step < 3 ? (
-              <Button type="button" onClick={goToNextStep} className="bg-primary text-white hover:bg-deep">{t("admin.activities.next")}</Button>
+              <Button key="next" type="button" disabled={compressing} onClick={goToNextStep} className="bg-primary text-white hover:bg-deep">{t("admin.activities.next")}</Button>
             ) : (
-              <Button type="submit" disabled={saving} className="bg-primary text-white hover:bg-deep">
+              <Button key="save" type="submit" disabled={saving} className="bg-primary text-white hover:bg-deep">
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{saving ? t("admin.activities.saving") : t("admin.activities.save")}
               </Button>
             )}
@@ -772,7 +730,7 @@ export function AdminActivities() {
       )}
 
       <ActivityDetails activity={detailActivity} open={!!detailActivity} onOpenChange={(open) => !open && setDetailActivity(null)} onEdit={openEdit} />
-      <ActivityEditor open={editorOpen} activity={editing} onOpenChange={setEditorOpen} onSaved={handleSaved} />
+      {editorOpen && <ActivityEditor activity={editing} onOpenChange={setEditorOpen} onSaved={handleSaved} />}
     </div>
   );
 }

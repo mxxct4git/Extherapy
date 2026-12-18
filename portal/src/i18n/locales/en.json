@@ -226,15 +226,23 @@
         "useSamePoster": "Use the same poster for Chinese and English",
         "samePosterHint": "The Chinese poster will be used automatically; no second upload is needed.",
         "sharedPoster": "Shared with Chinese",
+        "selectPoster": "Choose poster",
+        "replacePoster": "Replace poster",
         "removePoster": "Remove poster",
-        "posterHint": "JPG, PNG, or WebP up to 8MB. Leave empty while editing to keep the current poster.",
+        "posterHint": "JPG, PNG or WebP up to {{max}} MB. Converted to WebP and uploaded when you save.",
+        "compressing": "Optimising poster…",
+        "savings": "{{percent}}% smaller",
         "status": "Publication status"
       },
       "errors": {
         "load": "Activities could not be loaded. Confirm that the database migration has been applied.",
         "save": "The activity could not be saved. Please try again.",
         "status": "The publication status could not be updated.",
-        "poster": "Choose a JPG, PNG, or WebP image no larger than 8MB.",
+        "poster": "Select a JPG, PNG or WebP image up to {{max}} MB.",
+        "compression": "Cannot optimise the poster. Check the file or try a smaller image.",
+        "posterService": "Could not get an upload link. Check your admin session and storage configuration.",
+        "posterUpload": "Poster upload failed. Check your connection and R2 CORS settings, then retry.",
+        "posterCleanup": "Activity saved. Some old posters could not be removed. Check storage settings.",
         "titleRequired": "Enter the Chinese title before continuing."
       }
     },

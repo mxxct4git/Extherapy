@@ -2,3 +2,9 @@ project_id = "extherapy"
 
 [functions.submit-membership]
 verify_jwt = false
+
+[functions.activity-posters]
+verify_jwt = true
+
+[functions.membership-files]
+verify_jwt = true

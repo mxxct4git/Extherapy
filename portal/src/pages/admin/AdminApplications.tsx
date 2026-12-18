@@ -51,7 +51,7 @@ function applicantName(application: MembershipApplicationSummary, language?: str
   return language === "en" ? application.name_english : application.name_chinese || application.name_english;
 }
 
-function MembershipFile({ path, signature = false }: { path: string; signature?: boolean }) {
+function MembershipFile({ applicationId, kind }: { applicationId: string; kind: "signature" | "receipt" }) {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -59,7 +59,7 @@ function MembershipFile({ path, signature = false }: { path: string; signature?:
   useEffect(() => {
     let active = true;
     let objectUrl: string | undefined;
-    void getMembershipFile(signature ? "membership-signatures" : "membership-payment-receipts", path)
+    void getMembershipFile(applicationId, kind)
       .then((file) => {
         if (!active) return;
         objectUrl = URL.createObjectURL(file);
@@ -70,11 +70,11 @@ function MembershipFile({ path, signature = false }: { path: string; signature?:
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [path, signature]);
+  }, [applicationId, kind]);
 
   if (failed) return <span className="text-red-700">{t("admin.applications.fileError")}</span>;
   if (!url) return <Loader2 className="h-5 w-5 animate-spin text-primary" />;
-  return signature ? (
+  return kind === "signature" ? (
     <img src={url} alt={t("application.signature.savedAlt")} className="max-h-28 max-w-full object-contain" onError={() => setFailed(true)} />
   ) : (
     <a href={url} target="_blank" rel="noreferrer" className="text-primary underline">{t("admin.applications.receipt")}</a>
@@ -142,7 +142,7 @@ function ApplicationDetails({ application, onClose }: { application: MembershipA
                 <DetailValue label={t("admin.applications.paymentReference")}>{details.payment_reference}</DetailValue>
                 {details.reviewed_at && <DetailValue label={t("admin.applications.reviewedAt")}>{dateTime.format(new Date(details.reviewed_at))}</DetailValue>}
                 {details.approved_at && <DetailValue label={t("admin.applications.approvedAt")}>{dateTime.format(new Date(details.approved_at))}</DetailValue>}
-                {details.payment_receipt_storage_path && <MembershipFile path={details.payment_receipt_storage_path} />}
+                {details.payment_receipt_storage_path && <MembershipFile applicationId={application.id} kind="receipt" />}
               </div>
             </section>
             <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
@@ -150,7 +150,7 @@ function ApplicationDetails({ application, onClose }: { application: MembershipA
               <div className="grid gap-5 sm:grid-cols-2">
                 <DetailValue label={t("application.declaration.title")}>{t(details.declaration_accepted ? "admin.applications.accepted" : "admin.applications.notAccepted")}</DetailValue>
                 <DetailValue label={t("admin.applications.declarationVersion")}>{details.declaration_version}</DetailValue>
-                <DetailValue label={t("application.signature.title")}><MembershipFile path={details.signature_storage_path} signature /></DetailValue>
+                <DetailValue label={t("application.signature.title")}><MembershipFile applicationId={application.id} kind="signature" /></DetailValue>
                 <DetailValue label={t("application.signature.date")}>{dateTime.format(new Date(details.signed_at))}</DetailValue>
               </div>
             </section>

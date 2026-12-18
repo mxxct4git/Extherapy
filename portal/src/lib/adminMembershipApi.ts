@@ -43,7 +43,7 @@ export async function getMembershipApplicationDetails(id: string, signal: AbortS
     .select(`
       preferred_language, gender, date_of_birth, contact_number, email, residential_address,
       mailing_address, professional_background, declaration_accepted, declaration_version,
-      signed_at, signature_storage_path, payment_reference, payment_receipt_storage_path,
+      signed_at, payment_reference, payment_receipt_storage_path,
       reviewed_at, approved_at
     `)
     .eq("id", id)
@@ -54,8 +54,14 @@ export async function getMembershipApplicationDetails(id: string, signal: AbortS
   return data as MembershipApplicationDetails;
 }
 
-export async function getMembershipFile(bucket: "membership-signatures" | "membership-payment-receipts", path: string) {
-  const { data, error } = await supabase.storage.from(bucket).download(path);
+export async function getMembershipFile(applicationId: string, kind: "signature" | "receipt") {
+  const { data, error, response } = await supabase.functions.invoke<Blob>("membership-files", {
+    body: { applicationId, kind },
+  });
   if (error) throw error;
-  return data;
+  const mime = response?.headers.get("X-File-Type");
+  if (!(data instanceof Blob) || !mime || !["image/webp", "image/png", "image/jpeg", "application/pdf"].includes(mime)) {
+    throw new Error("INVALID_MEMBERSHIP_FILE");
+  }
+  return data.slice(0, data.size, mime);
 }

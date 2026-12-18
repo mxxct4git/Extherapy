@@ -24,10 +24,7 @@ using (
   and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
 );
 
--- The site administrator is the only backend role. Recreate the existing
--- membership and private-storage policies so already deployed projects are
--- migrated to the single site_admin role at the same time.
-
+-- Migrate existing membership policies to the single site_admin role.
 drop policy if exists "Membership admins can read applications" on public.membership_applications;
 drop policy if exists "Site admins can read applications" on public.membership_applications;
 create policy "Site admins can read applications"
@@ -44,25 +41,3 @@ for update
 to authenticated
 using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin')
 with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin');
-
-drop policy if exists "Membership admins can read signatures" on storage.objects;
-drop policy if exists "Site admins can read signatures" on storage.objects;
-create policy "Site admins can read signatures"
-on storage.objects
-for select
-to authenticated
-using (
-  bucket_id = 'membership-signatures'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);
-
-drop policy if exists "Membership admins can read payment receipts" on storage.objects;
-drop policy if exists "Site admins can read payment receipts" on storage.objects;
-create policy "Site admins can read payment receipts"
-on storage.objects
-for select
-to authenticated
-using (
-  bucket_id = 'membership-payment-receipts'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);

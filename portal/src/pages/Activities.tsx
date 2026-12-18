@@ -1,3 +1,4 @@
+import { getActivityPosterUrl } from "@/lib/r2Storage";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, MapPin, Repeat2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ import marchEvent from "@/assets/activities/0322_yangsheng.jpg";
 import mayEvent from "@/assets/activities/0524_yangsheng.jpg";
 import juneEvent from "@/assets/activities/0628_yangsheng.jpg";
 import julyEvent from "@/assets/activities/0726_gift.jpg";
-import { getActivityPosterUrl, listPublishedActivities } from "@/lib/activityApi";
+import { listPublishedActivities } from "@/lib/activityApi";
 import type { Activity } from "@/types/activity";
 import { isPastActivity } from "@/lib/activityStatus";
 

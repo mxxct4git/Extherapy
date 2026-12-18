@@ -123,53 +123,6 @@ to authenticated
 using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin')
 with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin');
 
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'activity-posters',
-  'activity-posters',
-  true,
-  8388608,
-  array['image/webp', 'image/png', 'image/jpeg']
-)
-on conflict (id) do update set
-  public = excluded.public,
-  file_size_limit = excluded.file_size_limit,
-  allowed_mime_types = excluded.allowed_mime_types;
-
-drop policy if exists "Site admins can upload activity posters" on storage.objects;
-create policy "Site admins can upload activity posters"
-on storage.objects
-for insert
-to authenticated
-with check (
-  bucket_id = 'activity-posters'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);
-
-drop policy if exists "Site admins can update activity posters" on storage.objects;
-create policy "Site admins can update activity posters"
-on storage.objects
-for update
-to authenticated
-using (
-  bucket_id = 'activity-posters'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-)
-with check (
-  bucket_id = 'activity-posters'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);
-
-drop policy if exists "Site admins can remove replaced activity posters" on storage.objects;
-create policy "Site admins can remove replaced activity posters"
-on storage.objects
-for delete
-to authenticated
-using (
-  bucket_id = 'activity-posters'
-  and (select auth.jwt() -> 'app_metadata' ->> 'role') = 'site_admin'
-);
-
 comment on table public.activities is
   'CMETA events and courses. Records are unpublished instead of physically deleted.';
 
