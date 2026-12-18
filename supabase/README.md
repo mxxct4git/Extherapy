@@ -79,7 +79,7 @@ After the command succeeds, remove `ADMIN_PASSWORD` from `.env.admin.local`.
 
 ## Activities and courses
 
-Apply `create_activities.sql` to create the activities table, `site_admin` RLS policies, and the six activities that were previously
+For a new database, apply [create_activities.sql](migrations/create_activities.sql) to create the activities table, `site_admin` RLS policies, and the six activities that were previously
 hard-coded in the website. The insert statements omit both `id` and
 `poster_path`: PostgreSQL generates UUIDs automatically and poster paths remain
 null until an administrator uploads them.
@@ -93,7 +93,20 @@ fills the initial records without overwriting tags already entered by an
 administrator. Existing `poster_path` values remain the Chinese/default poster.
 It also removes the retired `poster_alt_zh`, `poster_alt_en`, `is_featured`, and
 `sort_order` columns; poster accessibility text now uses the localized title,
-and current/past placement is derived from the activity end date and time.
+and current/past placement uses the end date in Melbourne. An activity stays
+current through its final day. Recurring activities with no end date stay current.
+
+### Upgrade an existing activities table
+
+1. Back up `public.activities` and check that the schedule descriptions contain
+   the dates and times you want to display, including for unpublished records.
+2. Deploy the updated portal first. Refresh open admin tabs. Earlier builds still
+   request the retired columns and will fail after the migration.
+3. Run [drop_activity_schedule_columns.sql](migrations/drop_activity_schedule_columns.sql)
+   in the Supabase SQL Editor. Existing installations only need this script.
+   It stops before dropping anything if a Chinese schedule is blank or a
+   non-recurring activity lacks an end date. Complete the listed records in
+   the editor and rerun the script. The migration does not rewrite any rows.
 
 ### Activity posters on Cloudflare R2
 

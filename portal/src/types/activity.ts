@@ -1,6 +1,7 @@
 export type ActivityCategory = "event" | "course" | "workshop" | "reading" | "community";
 export type ActivityFormat = "online" | "offline" | "hybrid";
-export type ActivityScheduleType = "single" | "multiple" | "recurring";
+export const scheduleTypes = ["single", "multiple", "recurring"] as const;
+export type ActivityScheduleType = (typeof scheduleTypes)[number];
 
 export interface Activity {
   id: string;
@@ -15,10 +16,7 @@ export interface Activity {
   tags_en: string[];
   format: ActivityFormat;
   schedule_type: ActivityScheduleType;
-  start_date: string | null;
   end_date: string | null;
-  start_time: string | null;
-  end_time: string | null;
   timezone: string;
   schedule_text_zh: string | null;
   schedule_text_en: string | null;

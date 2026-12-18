@@ -16,10 +16,7 @@ create table if not exists public.activities (
     check (format in ('online', 'offline', 'hybrid')),
   schedule_type text not null default 'single'
     check (schedule_type in ('single', 'multiple', 'recurring')),
-  start_date date,
   end_date date,
-  start_time time,
-  end_time time,
   timezone text not null default 'Australia/Melbourne',
   schedule_text_zh text,
   schedule_text_en text,
@@ -41,9 +38,7 @@ create table if not exists public.activities (
   constraint activities_title_zh_length check (char_length(title_zh) between 1 and 200),
   constraint activities_title_en_length check (char_length(coalesce(title_en, '')) <= 200),
   constraint activities_description_zh_length check (char_length(coalesce(description_zh, '')) <= 4000),
-  constraint activities_description_en_length check (char_length(coalesce(description_en, '')) <= 4000),
-  constraint activities_date_order check (end_date is null or start_date is null or end_date >= start_date),
-  constraint activities_time_order check (end_time is null or start_time is null or end_time > start_time)
+  constraint activities_description_en_length check (char_length(coalesce(description_en, '')) <= 4000)
 );
 
 alter table public.activities
@@ -54,16 +49,15 @@ alter table public.activities
   add column if not exists use_same_poster boolean not null default true;
 
 -- Remove fields retired from the activity workflow. Poster alternative text
--- now falls back to the localized title; activity phase is derived from time.
+-- now falls back to the localized title; activity phase is derived from the end date.
 alter table public.activities
   drop column if exists poster_alt_zh,
   drop column if exists poster_alt_en,
   drop column if exists is_featured,
   drop column if exists sort_order;
 
-drop index if exists public.activities_public_listing_idx;
-create index activities_public_listing_idx
-  on public.activities (is_published, start_date desc);
+create index if not exists activities_public_updated_at_idx
+  on public.activities (is_published, updated_at desc);
 create index if not exists activities_created_at_idx
   on public.activities (created_at desc);
 
@@ -131,7 +125,7 @@ comment on table public.activities is
 
 insert into public.activities (
   title_zh, title_en, eyebrow_zh, eyebrow_en, description_zh, description_en,
-  category, tags, tags_en, format, schedule_type, start_time, end_time,
+  category, tags, tags_en, format, schedule_type,
   schedule_text_zh, schedule_text_en, location_name_zh, location_name_en,
   is_published
 )
@@ -143,7 +137,7 @@ select
   '以《饮食滋味》为线索，共读中医饮食智慧，在轻松的茶点交流中讨论健康问题，并提供健康咨询与义诊。',
   'A relaxed weekly reading circle exploring Chinese dietary wisdom, with tea, conversation, health consultation and community care.',
   'reading', array['共读', '健康交流', '每周活动'], array['Reading', 'Health conversations', 'Weekly event'], 'hybrid', 'recurring',
-  '18:30', '19:30', '每周六 18:30–19:30', 'Every Saturday, 6:30–7:30 pm',
+  '每周六 18:30–19:30', 'Every Saturday, 6:30–7:30 pm',
   '线上 Zoom / 线下听雨静心小院', 'Online via Zoom / in person at Ting Yu Studio',
   true
 where not exists (
@@ -152,7 +146,7 @@ where not exists (
 
 insert into public.activities (
   title_zh, title_en, eyebrow_zh, eyebrow_en, description_zh, description_en,
-  category, tags, tags_en, format, schedule_type, start_date, end_date, schedule_text_zh, schedule_text_en,
+  category, tags, tags_en, format, schedule_type, end_date, schedule_text_zh, schedule_text_en,
   location_name_zh, location_name_en, is_published
 )
 select
@@ -163,7 +157,7 @@ select
   '围绕睡眠、健康管理、饮食养生与个人疗愈，通过四场主题课程分享实用的中医健康知识。可选择参加一场或多场。',
   'Four practical sessions exploring sleep, health management, food therapy and personal wellness. Join one session or follow the whole series.',
   'community', array['公益', '中医健康', '系列课程'], array['Community', 'Chinese medicine', 'Course series'], 'offline', 'multiple',
-  '2026-08-30', '2026-11-29',
+  '2026-11-29',
   '8月30日、9月27日、10月18日、11月29日', '30 Aug, 27 Sep, 18 Oct & 29 Nov',
   'Point Cook Community Learning Centre', 'Point Cook Community Learning Centre',
   true
@@ -173,12 +167,12 @@ where not exists (
 
 insert into public.activities (
   title_zh, title_en, description_zh, description_en, category, tags, tags_en, format,
-  schedule_type, start_date, end_date, schedule_text_zh, schedule_text_en, location_name_zh,
+  schedule_type, end_date, schedule_text_zh, schedule_text_en, location_name_zh,
   location_name_en, is_published
 )
 select
   seed.title_zh, seed.title_en, seed.description_zh, seed.description_en,
-  'event', array['养生'], array['Wellness'], 'offline', 'single', seed.activity_date, seed.activity_date,
+  'event', array['养生'], array['Wellness'], 'offline', 'single', seed.activity_date,
   seed.schedule_zh, seed.schedule_en, seed.location_name, seed.location_name,
   true
 from (values
@@ -238,19 +232,3 @@ where title_zh in (
   '合香疗愈与定制中药香囊'
 )
   and cardinality(tags_en) = 0;
-
-update public.activities
-set start_date = '2026-08-30', end_date = '2026-11-29'
-where title_zh = '中医大健康公益活动'
-  and (start_date is null or end_date is null);
-
-update public.activities activity
-set start_date = seed.activity_date, end_date = seed.activity_date
-from (values
-  ('秋季养生讲座与交流会', date '2026-03-22'),
-  ('五月养生 · 草木有方', date '2026-05-24'),
-  ('六月养生 · 艾暖身心', date '2026-06-28'),
-  ('合香疗愈与定制中药香囊', date '2026-07-26')
-) as seed(title_zh, activity_date)
-where activity.title_zh = seed.title_zh
-  and activity.start_date is null;

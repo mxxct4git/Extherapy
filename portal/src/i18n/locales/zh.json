@@ -139,10 +139,6 @@
         "status": "状态"
       },
       "details": {
-        "description": "活动描述",
-        "schedule": "活动日程",
-        "location": "活动地点",
-        "poster": "活动海报",
         "noPoster": "暂未上传海报"
       },
       "categories": {
@@ -158,9 +154,20 @@
         "recurring": "周期重复"
       },
       "scheduleHints": {
-        "single": "填写活动日期和时间；未填写结束日期时，保存后会自动使用开始日期。",
-        "multiple": "开始日期和结束日期代表首场与末场，具体场次日期可填写在中英文日程说明中。",
-        "recurring": "填写周期的起止日期和统一时间，具体重复方式可填写在中英文日程说明中。"
+        "single": "选择活动结束的日期。当天举办并结束的活动，填写活动当天即可。",
+        "multiple": "选择最后一场的结束日期。各场次的日期和时间请写在第一步的日程说明里。",
+        "recurring": "固定周期举办的活动可设为长期有效。若课程有截止日期，请取消勾选并选择最后一次上课的日期。"
+      },
+      "archiveHint": "结束当天仍显示在「正在进行」，墨尔本时间次日零点自动转入「往期活动」。",
+      "ongoingHint": "活动上线后将一直显示在「正在进行」，直到设置结束日期或手动下线。",
+      "guide": {
+        "title": "日程类型说明",
+        "description": "官网展示第一步填写的日程。结束日期只用于自动归档，周期重复的活动勾选「长期有效」后可不填。",
+        "field": "配置字段",
+        "shown": "显示",
+        "required": "必填",
+        "optional": "选填",
+        "hidden": "隐藏"
       },
       "notifications": {
         "created": "活动创建成功",
@@ -178,8 +185,8 @@
         "editTitle": "编辑活动或课程",
         "description": "填写公众展示所需的活动信息；英文内容可选填。",
         "basic": "基本信息",
-        "schedule": "日期与时间",
-        "location": "地点与链接",
+        "attributes": "活动属性",
+        "archive": "自动归档",
         "links": "链接设置",
         "poster": "活动海报",
         "publish": "展示设置"
@@ -187,7 +194,7 @@
       "steps": {
         "label": "活动编辑步骤",
         "basic": "基本信息",
-        "schedule": "日期与时间",
+        "configuration": "活动配置",
         "publish": "链接与发布"
       },
       "fields": {
@@ -206,14 +213,13 @@
         "tagsHintEn": "Separate with commas, e.g. wellness, community",
         "scheduleType": "日程类型",
         "format": "活动形式",
-        "startDate": "开始日期",
-        "endDate": "结束日期",
-        "startTime": "开始时间",
-        "endTime": "结束时间",
+        "endDate": "活动结束日期",
+        "ongoing": "长期有效",
         "scheduleZh": "中文日程说明",
         "scheduleEn": "英文日程说明",
-        "scheduleHintZh": "例如：每周六，或 8月30日、9月27日",
-        "scheduleHintEn": "e.g. Every Saturday or 30 Aug & 27 Sep",
+        "scheduleHintZh": "例如：每周六 19:30–21:30，或 12月20日 14:00–16:00",
+        "scheduleHintEn": "e.g. Every Saturday, 7:30–9:30 pm, or 20 December, 2–4 pm",
+        "scheduleHelp": "官网将显示这段日程。请写明日期或重复周期和具体时间，多个场次可分行填写。",
         "locationZh": "中文地点名称",
         "locationEn": "英文地点名称",
         "addressZh": "中文详细地址",
@@ -237,6 +243,8 @@
       "errors": {
         "load": "活动数据加载失败，请确认数据库迁移已经执行。",
         "save": "活动保存失败，请稍后重试。",
+        "scheduleRequired": "请填写中文日程说明。",
+        "endDateRequired": "请选择活动结束日期。",
         "status": "发布状态更新失败，请稍后重试。",
         "poster": "请选择不超过 {{max}} MB 的 JPG、PNG 或 WebP 图片。",
         "compression": "无法压缩海报，请检查图片或换一张较小的图片。",
@@ -598,33 +606,10 @@
     "emptyHint": "新的活动与课程将在发布后显示在这里。",
     "noOngoing": "目前暂无正在进行的活动。",
     "noPast": "目前暂无往期活动。",
-    "recurring": "每周活动",
-    "inProgress": "持续进行中",
     "completed": "往期",
     "viewPoster": "查看完整海报",
-    "weekly": {
-      "eyebrow": "共读 · 茶点 · 健康交流",
-      "title": "跟吴医生读《饮食滋味》",
-      "desc": "以《饮食滋味》为线索，共读中医饮食智慧，在轻松的茶点交流中讨论健康问题，并提供健康咨询与义诊。",
-      "date": "每周六",
-      "location": "线上 Zoom / 线下听雨静心小院",
-      "meta": "每周六 · 线上及线下",
-      "alt": "每周《饮食滋味》分享活动海报"
-    },
-    "workshop": {
-      "eyebrow": "公益系列课程",
-      "title": "中医大健康公益活动",
-      "desc": "围绕睡眠、健康管理、饮食养生与个人疗愈，通过四场主题课程分享实用的中医健康知识。可选择参加一场或多场。",
-      "dates": "8月30日、9月27日、10月18日、11月29日",
-      "meta": "8月至11月 · Point Cook",
-      "alt": "中医大健康公益活动系列工作坊海报"
-    },
-    "past": {
-      "march": { "title": "秋季养生讲座与交流会", "meta": "3月22日 · Balwyn", "desc": "静坐与八段锦、秋季养生讲座，以及中医义诊和现场交流。", "alt": "秋季养生讲座与交流会海报" },
-      "may": { "title": "五月养生 · 草木有方", "meta": "5月24日 · Balwyn", "desc": "认识草木真味，体验刮痧理气，并以药茶调和身心。", "alt": "五月养生草木有方活动海报" },
-      "june": { "title": "六月养生 · 艾暖身心", "meta": "6月28日 · Mount Waverley", "desc": "从辨识艾草到基础穴位与居家艾灸，感受传统艾灸养生。", "alt": "六月养生艾暖身心活动海报" },
-      "july": { "title": "合香疗愈与定制中药香囊", "meta": "7月26日 · Oakleigh South", "desc": "认识草本香气，亲手制作合香手串与个人定制中药香囊。", "alt": "合香疗愈与定制中药香囊活动海报" }
-    }
+    "loadError": "暂时无法加载活动与课程。",
+    "retry": "重新加载"
   },
   "contact": {
     "eyebrow": "Contact Us",

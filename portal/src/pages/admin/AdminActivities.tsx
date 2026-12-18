@@ -1,6 +1,7 @@
 import { ActivityPosterField } from "@/components/admin/ActivityPosterField";
 import { compressPoster, isPosterFile, posterMaxUploadMB, type CompressedPoster } from "@/lib/imageCompression";
 import { getActivityPosterUrl, PosterUploadError } from "@/lib/r2Storage";
+import { ActivityScheduleGuide } from "@/components/admin/ActivityScheduleGuide";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { DetailValue } from "@/components/admin/DetailValue";
 import { Button } from "@/components/ui/button";
@@ -13,11 +14,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listAdminActivities, saveActivity, setActivityPublished } from "@/lib/activityApi";
 import type { Activity, ActivityCategory, ActivityFormat, ActivityInput, ActivityScheduleType } from "@/types/activity";
-import { isPastActivity } from "@/lib/activityStatus";
+import { scheduleTypes } from "@/types/activity";
+import { activitySchedule, isPastActivity } from "@/lib/activityStatus";
+import { useMelbourneDate } from "@/hooks/useMelbourneDate";
 import { toast } from "@/lib/toast";
 import { CalendarDays, ExternalLink, Eye, EyeOff, FileText, Image, Loader2, Pencil, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+
+const categories = ["event", "course", "workshop", "reading", "community"] as const;
 
 type ActivityFormState = {
   title_zh: string;
@@ -31,10 +36,8 @@ type ActivityFormState = {
   tags_en: string;
   format: ActivityFormat;
   schedule_type: ActivityScheduleType;
-  start_date: string;
   end_date: string;
-  start_time: string;
-  end_time: string;
+  ongoing: boolean;
   schedule_text_zh: string;
   schedule_text_en: string;
   location_name_zh: string;
@@ -59,10 +62,8 @@ const emptyForm: ActivityFormState = {
   tags_en: "",
   format: "offline",
   schedule_type: "single",
-  start_date: "",
   end_date: "",
-  start_time: "",
-  end_time: "",
+  ongoing: false,
   schedule_text_zh: "",
   schedule_text_en: "",
   location_name_zh: "",
@@ -88,10 +89,8 @@ function activityToForm(activity: Activity): ActivityFormState {
     tags_en: activity.tags_en.join(", "),
     format: activity.format,
     schedule_type: activity.schedule_type,
-    start_date: activity.start_date || "",
     end_date: activity.end_date || "",
-    start_time: activity.start_time?.slice(0, 5) || "",
-    end_time: activity.end_time?.slice(0, 5) || "",
+    ongoing: activity.schedule_type === "recurring" && !activity.end_date,
     schedule_text_zh: activity.schedule_text_zh || "",
     schedule_text_en: activity.schedule_text_en || "",
     location_name_zh: activity.location_name_zh || "",
@@ -112,12 +111,12 @@ function optional(value: string) {
 
 interface ActivityDetailsProps {
   activity: Activity | null;
-  open: boolean;
+  today: string;
   onOpenChange: (open: boolean) => void;
   onEdit: (activity: Activity) => void;
 }
 
-function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetailsProps) {
+function ActivityDetails({ activity, today, onOpenChange, onEdit }: ActivityDetailsProps) {
   const { t, i18n } = useTranslation();
   if (!activity) return null;
 
@@ -153,7 +152,7 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
           {tags.length > 0 ? <div className="flex flex-wrap gap-2">{tags.map((tag) => <span key={tag} className="rounded-full bg-primary/6 px-2.5 py-1 text-xs font-medium text-primary">#{tag}</span>)}</div> : "—"}
         </DetailValue>
         <DetailValue label={t(english ? "admin.activities.fields.descriptionEn" : "admin.activities.fields.descriptionZh")} className="md:col-span-2"><p className="whitespace-pre-wrap">{(english ? activity.description_en : activity.description_zh) || "—"}</p></DetailValue>
-        <DetailValue label={t(english ? "admin.activities.fields.scheduleEn" : "admin.activities.fields.scheduleZh")} className="md:col-span-2">{english ? activity.schedule_text_en : activity.schedule_text_zh}</DetailValue>
+        <DetailValue label={t(english ? "admin.activities.fields.scheduleEn" : "admin.activities.fields.scheduleZh")} className="whitespace-pre-line [overflow-wrap:anywhere] md:col-span-2">{activity[`schedule_text_${language}`]}</DetailValue>
         <DetailValue label={t(english ? "admin.activities.fields.locationEn" : "admin.activities.fields.locationZh")}>{english ? activity.location_name_en : activity.location_name_zh}</DetailValue>
         <DetailValue label={t(english ? "admin.activities.fields.addressEn" : "admin.activities.fields.addressZh")}>{english ? activity.address_en : activity.address_zh}</DetailValue>
       </div>
@@ -161,7 +160,7 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[94vh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto rounded-2xl border-0 bg-[#f7f9f8] p-0 sm:w-full sm:rounded-3xl">
         <DialogHeader className="sticky top-0 z-10 border-b border-primary/10 bg-white/95 px-5 py-5 pr-14 text-left backdrop-blur sm:px-7">
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -169,7 +168,7 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
               {activity.is_published ? t("admin.activities.status.published") : t("admin.activities.status.offline")}
             </span>
             <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-primary">{t(`admin.activities.categories.${activity.category}`)}</span>
-            {isPastActivity(activity) && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{t("admin.activities.past")}</span>}
+            {isPastActivity(activity, today) && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{t("admin.activities.past")}</span>}
           </div>
           <DialogTitle className="font-serif text-2xl leading-tight text-primary sm:text-3xl">{localized(activity.title_en, activity.title_zh)}</DialogTitle>
           <DialogDescription>{localized(activity.eyebrow_en, activity.eyebrow_zh)}</DialogDescription>
@@ -191,20 +190,18 @@ function ActivityDetails({ activity, open, onOpenChange, onEdit }: ActivityDetai
               <TabsContent value="zh">{renderLanguageDetails("zh")}</TabsContent>
               <TabsContent value="en">{renderLanguageDetails("en")}</TabsContent>
             </Tabs>
-            <div className="mt-6 border-t border-primary/10 pt-5"><DetailValue label={t("admin.activities.fields.category")}>{t(`admin.activities.categories.${activity.category}`)}</DetailValue></div>
           </section>
 
           <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
-            <h3 className="mb-5 font-serif text-lg font-semibold text-primary">{t("admin.activities.form.schedule")}</h3>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <DetailValue label={t("admin.activities.fields.scheduleType")}>{t(`admin.activities.scheduleTypes.${activity.schedule_type}`)}</DetailValue>
+            <h3 className="mb-5 font-serif text-lg font-semibold text-primary">{t("admin.activities.steps.configuration")}</h3>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <DetailValue label={t("admin.activities.fields.category")}>{t(`admin.activities.categories.${activity.category}`)}</DetailValue>
               <DetailValue label={t("admin.activities.fields.format")}>{t(`admin.activities.formats.${activity.format}`)}</DetailValue>
-            </div>
-            <div className="mt-5 grid gap-5 border-t border-primary/10 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-              <DetailValue label={t("admin.activities.fields.startDate")}>{formatDate(activity.start_date)}</DetailValue>
-              <DetailValue label={t("admin.activities.fields.endDate")}>{formatDate(activity.end_date)}</DetailValue>
-              <DetailValue label={t("admin.activities.fields.startTime")}>{activity.start_time?.slice(0, 5) || "—"}</DetailValue>
-              <DetailValue label={t("admin.activities.fields.endTime")}>{activity.end_time?.slice(0, 5) || "—"}</DetailValue>
+              <DetailValue label={t("admin.activities.fields.scheduleType")}>{t(`admin.activities.scheduleTypes.${activity.schedule_type}`)}</DetailValue>
+              <DetailValue label={t("admin.activities.fields.endDate")}>
+                {activity.schedule_type === "recurring" && !activity.end_date
+                  ? t("admin.activities.fields.ongoing") : formatDate(activity.end_date)}
+              </DetailValue>
             </div>
           </section>
 
@@ -284,6 +281,7 @@ interface ActivityEditorProps {
 function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState<ActivityFormState>(() => activity ? activityToForm(activity) : emptyForm);
+  const [language, setLanguage] = useState("zh");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -295,16 +293,29 @@ function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  const validate = (through: number) => {
+    const missingTitle = !form.title_zh.trim();
+    if (missingTitle || !form.schedule_text_zh.trim()) {
+      setStep(1);
+      setLanguage("zh");
+      setError(t(missingTitle ? "admin.activities.errors.titleRequired" : "admin.activities.errors.scheduleRequired"));
+      requestAnimationFrame(() => document.getElementById(missingTitle ? "title-zh" : "schedule-zh")?.focus());
+      return false;
+    }
+    if (through >= 2 && !form.ongoing && !form.end_date) {
+      setStep(2);
+      setError(t("admin.activities.errors.endDateRequired"));
+      requestAnimationFrame(() => document.getElementById("end-date")?.focus());
+      return false;
+    }
+    setError("");
+    return true;
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (saving || compressing || step !== 3) return;
-    if (!form.title_zh.trim()) {
-      setStep(1);
-      setError(t("admin.activities.errors.titleRequired"));
-      return;
-    }
+    if (saving || compressing || step !== 3 || !validate(step)) return;
     setSaving(true);
-    setError("");
 
     const id = activity?.id || crypto.randomUUID();
     const payload: ActivityInput = {
@@ -320,12 +331,9 @@ function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps
       tags_en: form.tags_en.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean),
       format: form.format,
       schedule_type: form.schedule_type,
-      start_date: form.start_date || null,
-      end_date: form.schedule_type === "single" ? form.end_date || form.start_date || null : form.end_date || null,
-      start_time: form.start_time || null,
-      end_time: form.end_time || null,
+      end_date: form.ongoing ? null : form.end_date,
       timezone: "Australia/Melbourne",
-      schedule_text_zh: optional(form.schedule_text_zh),
+      schedule_text_zh: form.schedule_text_zh.trim(),
       schedule_text_en: optional(form.schedule_text_en),
       location_name_zh: optional(form.location_name_zh),
       location_name_en: optional(form.location_name_en),
@@ -362,17 +370,12 @@ function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps
   };
 
   const goToNextStep = () => {
-    if (step === 1 && !form.title_zh.trim()) {
-      setError(t("admin.activities.errors.titleRequired"));
-      return;
-    }
-    setError("");
-    setStep((current) => Math.min(current + 1, 3) as 1 | 2 | 3);
+    if (validate(step)) setStep(step === 1 ? 2 : 3);
   };
 
   const steps = [
     t("admin.activities.steps.basic"),
-    t("admin.activities.steps.schedule"),
+    t("admin.activities.steps.configuration"),
     t("admin.activities.steps.publish"),
   ];
 
@@ -427,59 +430,118 @@ function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps
 
           <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
             <h3 className="mb-5 font-serif text-lg font-semibold text-primary">{t("admin.activities.form.basic")}</h3>
-            <Tabs defaultValue="zh">
+            <Tabs defaultValue="zh" value={language} onValueChange={setLanguage}>
               <TabsList className="w-full sm:w-auto">
                 <TabsTrigger value="zh" className="flex-1 sm:flex-none">中文</TabsTrigger>
                 <TabsTrigger value="en" className="flex-1 sm:flex-none">English</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="zh" className="grid gap-5 md:grid-cols-2">
-                <div><Label htmlFor="title-zh">{t("admin.activities.fields.titleZh")} *</Label><Input id="title-zh" required maxLength={200} value={form.title_zh} onChange={(e) => update("title_zh", e.target.value)} /></div>
-                <div><Label htmlFor="eyebrow-zh">{t("admin.activities.fields.eyebrowZh")}</Label><Input id="eyebrow-zh" value={form.eyebrow_zh} onChange={(e) => update("eyebrow_zh", e.target.value)} /></div>
-                <div className="md:col-span-2"><Label htmlFor="tags-zh">{t("admin.activities.fields.tagsZh")}</Label><Input id="tags-zh" value={form.tags} onChange={(e) => update("tags", e.target.value)} placeholder={t("admin.activities.fields.tagsHintZh")} /></div>
-                <div className="md:col-span-2"><Label htmlFor="description-zh">{t("admin.activities.fields.descriptionZh")}</Label><Textarea id="description-zh" maxLength={4000} value={form.description_zh} onChange={(e) => update("description_zh", e.target.value)} /></div>
-                <div className="md:col-span-2"><Label htmlFor="schedule-zh">{t("admin.activities.fields.scheduleZh")}</Label><Input id="schedule-zh" value={form.schedule_text_zh} onChange={(e) => update("schedule_text_zh", e.target.value)} placeholder={t("admin.activities.fields.scheduleHintZh")} /></div>
-                <div><Label htmlFor="location-zh">{t("admin.activities.fields.locationZh")}</Label><Input id="location-zh" value={form.location_name_zh} onChange={(e) => update("location_name_zh", e.target.value)} /></div>
-                <div><Label htmlFor="address-zh">{t("admin.activities.fields.addressZh")}</Label><Input id="address-zh" value={form.address_zh} onChange={(e) => update("address_zh", e.target.value)} /></div>
-              </TabsContent>
-
-              <TabsContent value="en" className="grid gap-5 md:grid-cols-2">
-                <div><Label htmlFor="title-en">{t("admin.activities.fields.titleEn")}</Label><Input id="title-en" maxLength={200} value={form.title_en} onChange={(e) => update("title_en", e.target.value)} /></div>
-                <div><Label htmlFor="eyebrow-en">{t("admin.activities.fields.eyebrowEn")}</Label><Input id="eyebrow-en" value={form.eyebrow_en} onChange={(e) => update("eyebrow_en", e.target.value)} /></div>
-                <div className="md:col-span-2"><Label htmlFor="tags-en">{t("admin.activities.fields.tagsEn")}</Label><Input id="tags-en" value={form.tags_en} onChange={(e) => update("tags_en", e.target.value)} placeholder={t("admin.activities.fields.tagsHintEn")} /></div>
-                <div className="md:col-span-2"><Label htmlFor="description-en">{t("admin.activities.fields.descriptionEn")}</Label><Textarea id="description-en" maxLength={4000} value={form.description_en} onChange={(e) => update("description_en", e.target.value)} /></div>
-                <div className="md:col-span-2"><Label htmlFor="schedule-en">{t("admin.activities.fields.scheduleEn")}</Label><Input id="schedule-en" value={form.schedule_text_en} onChange={(e) => update("schedule_text_en", e.target.value)} placeholder={t("admin.activities.fields.scheduleHintEn")} /></div>
-                <div><Label htmlFor="location-en">{t("admin.activities.fields.locationEn")}</Label><Input id="location-en" value={form.location_name_en} onChange={(e) => update("location_name_en", e.target.value)} /></div>
-                <div><Label htmlFor="address-en">{t("admin.activities.fields.addressEn")}</Label><Input id="address-en" value={form.address_en} onChange={(e) => update("address_en", e.target.value)} /></div>
-              </TabsContent>
+              {(["zh", "en"] as const).map((lang) => {
+                const chinese = lang === "zh";
+                const suffix = chinese ? "Zh" : "En";
+                const tagsKey = chinese ? "tags" : "tags_en";
+                const field = (name: string) => t(`admin.activities.fields.${name}${suffix}`);
+                return (
+                  <TabsContent key={lang} value={lang} className="grid gap-5 md:grid-cols-2">
+                    <div>
+                      <Label htmlFor={`title-${lang}`}>{field("title")}{chinese && " *"}</Label>
+                      <Input id={`title-${lang}`} required={chinese} maxLength={200} value={form[`title_${lang}`]} onChange={(e) => update(`title_${lang}`, e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor={`eyebrow-${lang}`}>{field("eyebrow")}</Label>
+                      <Input id={`eyebrow-${lang}`} value={form[`eyebrow_${lang}`]} onChange={(e) => update(`eyebrow_${lang}`, e.target.value)} />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label htmlFor={`tags-${lang}`}>{field("tags")}</Label>
+                      <Input id={`tags-${lang}`} value={form[tagsKey]} onChange={(e) => update(tagsKey, e.target.value)} placeholder={field("tagsHint")} />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label htmlFor={`description-${lang}`}>{field("description")}</Label>
+                      <Textarea id={`description-${lang}`} maxLength={4000} value={form[`description_${lang}`]} onChange={(e) => update(`description_${lang}`, e.target.value)} />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label htmlFor={`schedule-${lang}`}>{field("schedule")}{chinese && " *"}</Label>
+                      <Textarea
+                        id={`schedule-${lang}`} required={chinese} rows={2} className="min-h-16"
+                        value={form[`schedule_text_${lang}`]} onChange={(e) => update(`schedule_text_${lang}`, e.target.value)}
+                        placeholder={field("scheduleHint")} aria-describedby={`schedule-help-${lang}`}
+                      />
+                      <p id={`schedule-help-${lang}`} className="mt-2 text-xs leading-5 text-foreground/60">{t("admin.activities.fields.scheduleHelp")}</p>
+                    </div>
+                    <div>
+                      <Label htmlFor={`location-${lang}`}>{field("location")}</Label>
+                      <Input id={`location-${lang}`} value={form[`location_name_${lang}`]} onChange={(e) => update(`location_name_${lang}`, e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor={`address-${lang}`}>{field("address")}</Label>
+                      <Input id={`address-${lang}`} value={form[`address_${lang}`]} onChange={(e) => update(`address_${lang}`, e.target.value)} />
+                    </div>
+                  </TabsContent>
+                );
+              })}
             </Tabs>
-
-            <div className="mt-6 border-t border-primary/10 pt-5">
-              <Label>{t("admin.activities.fields.category")}</Label>
-              <Select value={form.category} onValueChange={(value) => update("category", value as ActivityCategory)}>
-                <SelectTrigger className="mt-2 w-full sm:max-w-sm"><SelectValue /></SelectTrigger>
-                <SelectContent>{["event", "course", "workshop", "reading", "community"].map((value) => <SelectItem key={value} value={value}>{t(`admin.activities.categories.${value}`)}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
           </section>
           </>}
 
-          {step === 2 && (
-          <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
-            <h3 className="mb-5 font-serif text-lg font-semibold text-primary">{t("admin.activities.form.schedule")}</h3>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div><Label>{t("admin.activities.fields.scheduleType")}</Label><Select value={form.schedule_type} onValueChange={(value) => update("schedule_type", value as ActivityScheduleType)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["single", "multiple", "recurring"].map((value) => <SelectItem key={value} value={value}>{t(`admin.activities.scheduleTypes.${value}`)}</SelectItem>)}</SelectContent></Select></div>
-              <div><Label>{t("admin.activities.fields.format")}</Label><Select value={form.format} onValueChange={(value) => update("format", value as ActivityFormat)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["offline", "online", "hybrid"].map((value) => <SelectItem key={value} value={value}>{t(`admin.activities.formats.${value}`)}</SelectItem>)}</SelectContent></Select></div>
-            </div>
-            <p className="mt-4 rounded-xl bg-secondary/60 px-4 py-3 text-xs leading-5 text-foreground/55">{t(`admin.activities.scheduleHints.${form.schedule_type}`)}</p>
-            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              <div><Label htmlFor="start-date">{t("admin.activities.fields.startDate")}</Label><Input id="start-date" type="date" value={form.start_date} onChange={(e) => update("start_date", e.target.value)} /></div>
-              <div><Label htmlFor="end-date">{t("admin.activities.fields.endDate")}</Label><Input id="end-date" type="date" min={form.start_date || undefined} value={form.end_date} onChange={(e) => update("end_date", e.target.value)} /></div>
-              <div><Label htmlFor="start-time">{t("admin.activities.fields.startTime")}</Label><Input id="start-time" type="time" value={form.start_time} onChange={(e) => update("start_time", e.target.value)} /></div>
-              <div><Label htmlFor="end-time">{t("admin.activities.fields.endTime")}</Label><Input id="end-time" type="time" value={form.end_time} onChange={(e) => update("end_time", e.target.value)} /></div>
-            </div>
-          </section>
-          )}
+          {step === 2 && <>
+            <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-serif text-lg font-semibold text-primary">{t("admin.activities.form.attributes")}</h3>
+                <ActivityScheduleGuide selected={form.schedule_type} />
+              </div>
+              <div className="grid gap-5 sm:grid-cols-3">
+                <div>
+                  <Label htmlFor="activity-category">{t("admin.activities.fields.category")}</Label>
+                  <Select value={form.category} onValueChange={(value) => update("category", value as ActivityCategory)}>
+                    <SelectTrigger id="activity-category"><SelectValue /></SelectTrigger>
+                    <SelectContent>{categories.map((value) => <SelectItem key={value} value={value}>{t(`admin.activities.categories.${value}`)}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="activity-format">{t("admin.activities.fields.format")}</Label>
+                  <Select value={form.format} onValueChange={(value) => update("format", value as ActivityFormat)}>
+                    <SelectTrigger id="activity-format"><SelectValue /></SelectTrigger>
+                    <SelectContent>{["offline", "online", "hybrid"].map((value) => <SelectItem key={value} value={value}>{t(`admin.activities.formats.${value}`)}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="schedule-type">{t("admin.activities.fields.scheduleType")}</Label>
+                  <Select value={form.schedule_type} onValueChange={(value) => {
+                    setForm((current) => ({
+                      ...current,
+                      schedule_type: value as ActivityScheduleType,
+                      ongoing: value === "recurring" && !current.end_date,
+                    }));
+                    setError("");
+                  }}>
+                    <SelectTrigger id="schedule-type"><SelectValue /></SelectTrigger>
+                    <SelectContent>{scheduleTypes.map((value) => <SelectItem key={value} value={value}>{t(`admin.activities.scheduleTypes.${value}`)}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
+              <h3 className="font-serif text-lg font-semibold text-primary">{t("admin.activities.form.archive")}</h3>
+              <p className="mt-2 text-sm leading-6 text-foreground/65">{t(`admin.activities.scheduleHints.${form.schedule_type}`)}</p>
+              {form.schedule_type === "recurring" && (
+                <label className="mt-4 inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-primary">
+                  <Checkbox checked={form.ongoing} onCheckedChange={(value) => { update("ongoing", value); setError(""); }} />
+                  {t("admin.activities.fields.ongoing")}
+                </label>
+              )}
+              {!form.ongoing && (
+                <div className="mt-5 max-w-sm">
+                  <Label htmlFor="end-date">{t("admin.activities.fields.endDate")} *</Label>
+                  <Input id="end-date" type="date" required value={form.end_date} onChange={(event) => { update("end_date", event.target.value); setError(""); }} />
+                </div>
+              )}
+              <div className="mt-5 flex items-start gap-2 rounded-xl bg-secondary/60 px-4 py-3 text-sm leading-6 text-primary" role="status">
+                <CalendarDays className="mt-1 h-4 w-4 shrink-0" />
+                {t(form.ongoing ? "admin.activities.ongoingHint" : "admin.activities.archiveHint")}
+              </div>
+            </section>
+          </>}
 
           {step === 3 && <>
           <section className="rounded-2xl border border-primary/10 bg-white p-5 sm:p-6">
@@ -501,7 +563,7 @@ function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps
           {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
 
           <div className="sticky bottom-0 -mx-5 flex flex-col-reverse gap-3 border-t border-primary/10 bg-white/95 px-5 py-4 backdrop-blur sm:-mx-7 sm:flex-row sm:justify-between sm:px-7">
-            <Button type="button" variant="outline" disabled={saving} onClick={() => step === 1 ? onOpenChange(false) : setStep((step - 1) as 1 | 2)}>
+            <Button type="button" variant="outline" disabled={saving} onClick={() => { setError(""); if (step === 1) onOpenChange(false); else setStep(step === 3 ? 2 : 1); }}>
               {step === 1 ? t("admin.activities.cancel") : t("admin.activities.back")}
             </Button>
             {step < 3 ? (
@@ -520,6 +582,7 @@ function ActivityEditor({ activity, onOpenChange, onSaved }: ActivityEditorProps
 
 export function AdminActivities() {
   const { t, i18n } = useTranslation();
+  const today = useMelbourneDate();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -548,15 +611,15 @@ export function AdminActivities() {
     return activities.filter((activity) => {
       if (status === "published" && !activity.is_published) return false;
       if (status === "offline" && activity.is_published) return false;
-      if (phase === "current" && isPastActivity(activity)) return false;
-      if (phase === "past" && !isPastActivity(activity)) return false;
+      if (phase === "current" && isPastActivity(activity, today)) return false;
+      if (phase === "past" && !isPastActivity(activity, today)) return false;
       if (category !== "all" && activity.category !== category) return false;
       if (!query) return true;
       return [activity.title_zh, activity.title_en, activity.location_name_zh, activity.location_name_en, ...activity.tags, ...activity.tags_en]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(query));
     });
-  }, [activities, category, phase, search, status]);
+  }, [activities, category, phase, search, status, today]);
 
   useEffect(() => {
     setPage(1);
@@ -607,9 +670,6 @@ export function AdminActivities() {
   const isEnglish = i18n.resolvedLanguage?.startsWith("en") ?? false;
   const localizedTitle = (activity: Activity) => isEnglish ? activity.title_en || activity.title_zh : activity.title_zh;
   const localizedTags = (activity: Activity) => isEnglish && activity.tags_en.length > 0 ? activity.tags_en : activity.tags;
-  const localizedSchedule = (activity: Activity) => (
-    isEnglish ? activity.schedule_text_en || activity.schedule_text_zh : activity.schedule_text_zh || activity.schedule_text_en
-  ) || activity.start_date || t("admin.activities.unscheduled");
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="grid gap-3 rounded-2xl border border-primary/10 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_10rem_auto]">
@@ -637,7 +697,7 @@ export function AdminActivities() {
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("admin.activities.filters.allCategories")}</SelectItem>
-            {["event", "course", "workshop", "reading", "community"].map((value) => (
+            {categories.map((value) => (
               <SelectItem key={value} value={value}>{t(`admin.activities.categories.${value}`)}</SelectItem>
             ))}
           </SelectContent>
@@ -681,15 +741,15 @@ export function AdminActivities() {
                         ? <div className="flex max-w-44 flex-wrap gap-1.5">{localizedTags(activity).slice(0, 3).map((tag) => <span key={tag} className="rounded-md bg-primary/5 px-2 py-1 text-[11px] text-primary">{tag}</span>)}</div>
                         : <span className="text-foreground/30">—</span>}
                     </td>
-                    <td className="px-4 py-4 text-foreground/60"><span className="line-clamp-2">{localizedSchedule(activity)}</span></td>
+                    <td className="px-4 py-4 text-foreground/60"><span className="line-clamp-2 whitespace-pre-line [overflow-wrap:anywhere]">{activitySchedule(activity, isEnglish) || t("admin.activities.unscheduled")}</span></td>
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap gap-1.5">
                         <span className={activity.is_published ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700" : "inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600"}>
                           <span className={activity.is_published ? "h-1.5 w-1.5 rounded-full bg-emerald-500" : "h-1.5 w-1.5 rounded-full bg-stone-400"} />
                           {activity.is_published ? t("admin.activities.status.published") : t("admin.activities.status.offline")}
                         </span>
-                        <span className={isPastActivity(activity) ? "inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600" : "inline-flex rounded-full bg-primary/6 px-2.5 py-1 text-xs font-semibold text-primary"}>
-                          {isPastActivity(activity) ? t("admin.activities.past") : t("admin.activities.current")}
+                        <span className={isPastActivity(activity, today) ? "inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600" : "inline-flex rounded-full bg-primary/6 px-2.5 py-1 text-xs font-semibold text-primary"}>
+                          {isPastActivity(activity, today) ? t("admin.activities.past") : t("admin.activities.current")}
                         </span>
                       </div>
                     </td>
@@ -729,7 +789,7 @@ export function AdminActivities() {
         </div>
       )}
 
-      <ActivityDetails activity={detailActivity} open={!!detailActivity} onOpenChange={(open) => !open && setDetailActivity(null)} onEdit={openEdit} />
+      <ActivityDetails activity={detailActivity} today={today} onOpenChange={(open) => !open && setDetailActivity(null)} onEdit={openEdit} />
       {editorOpen && <ActivityEditor activity={editing} onOpenChange={setEditorOpen} onSaved={handleSaved} />}
     </div>
   );

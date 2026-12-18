@@ -4,34 +4,26 @@ import type { Activity, ActivityInput } from "@/types/activity";
 
 const activityColumns = `
   id, title_zh, title_en, eyebrow_zh, eyebrow_en, description_zh, description_en,
-  category, tags, tags_en, format, schedule_type, start_date, end_date, start_time, end_time,
+  category, tags, tags_en, format, schedule_type, end_date,
   timezone, schedule_text_zh, schedule_text_en, location_name_zh, location_name_en,
   address_zh, address_en, online_url, registration_url, poster_path, poster_path_en,
   use_same_poster, is_published, published_at, created_at, updated_at
 `;
 
-export async function listAdminActivities() {
-  const { data, error } = await supabase
-    .from("activities")
-    .select(activityColumns)
-    .order("start_date", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false });
+async function listActivities(publishedOnly: boolean) {
+  const query = supabase.from("activities").select(activityColumns);
+  if (publishedOnly) query.eq("is_published", true);
 
-  if (error) throw error;
-  return (data || []) as Activity[];
-}
-
-export async function listPublishedActivities() {
-  const { data, error } = await supabase
-    .from("activities")
-    .select(activityColumns)
-    .eq("is_published", true)
+  const { data, error } = await query
     .order("updated_at", { ascending: false })
     .order("created_at", { ascending: false });
 
   if (error) throw error;
   return (data || []) as Activity[];
 }
+
+export const listAdminActivities = () => listActivities(false);
+export const listPublishedActivities = () => listActivities(true);
 
 interface ActivityPosterFiles {
   zh?: Blob | null;
